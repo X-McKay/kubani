@@ -775,6 +775,35 @@
         "benchmark": "docs/infrastructure/inference/benchmarks/main/20261001T0553Z_candidate-mtp.json",
         "changeRecord": "docs/infrastructure/inference/releases/2026-09-26-vllm-v0.30.0.md"
       }
+    },
+    {
+      "schemaVersion": 1,
+      "engine": "main",
+      "name": "Qwen4-35B-A3B-NVFP4",
+      "servedName": "Qwen4-35B-A3B-NVFP4",
+      "weights": {
+        "source": "hf://nvidia/Qwen4-35B-A3B-NVFP4",
+        "revision": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
+        "files": null
+      },
+      "format": null,
+      "quantisation": null,
+      "engineImage": "vllm/vllm-openai:nightly-aarch64@sha256:3fa8ee935b2797c7268ad98b35cb5a90298dd3a8bfcc73928a982014fe223140",
+      "serving": {
+        "chatTemplate": null,
+        "toolCallParser": "qwen4",
+        "contextLength": 131072
+      },
+      "offers": {
+        "contextLength": null,
+        "toolCalling": true,
+        "structuredOutput": null,
+        "embeddingSize": null
+      },
+      "evidence": {
+        "benchmark": null,
+        "changeRecord": "docs/infrastructure/inference/releases/2026-12-18-qwen4-35b-a3b-nvfp4.md"
+      }
     }
   ],
   "modelEngines": [
