@@ -115,7 +115,7 @@ class RepositoryModels(unittest.TestCase):
         feed = registry_feed.render(ROOT)
         self.assertEqual([(m["engine"], m["name"], m["servedName"]) for m in feed["modelReleases"]], [("fast", "Qwen-Qwen3.5-0.8B", "Qwen/Qwen3.5-0.8B"), ("main", "Qwen3.6-35B-A3B-NVFP4", "Qwen3.6-35B-A3B-NVFP4"), ("main", "Qwen4-35B-A3B-NVFP4", "Qwen4-35B-A3B-NVFP4")])
         engines = {e["name"]: e for e in feed["modelEngines"]}
-        self.assertEqual({n: e.get("release") for n, e in engines.items()}, {"main": "Qwen3.6-35B-A3B-NVFP4", "fast": "Qwen-Qwen3.5-0.8B", "embeddings": None})
+        self.assertEqual({n: e.get("release") for n, e in engines.items()}, {"main": "Qwen4-35B-A3B-NVFP4", "fast": "Qwen-Qwen3.5-0.8B", "embeddings": None})
         for m in feed["modelReleases"]:
             self.assertEqual(m["name"], registry_feed.release_slug(m["servedName"]))
             self.assertNotIn("cluster", m)
