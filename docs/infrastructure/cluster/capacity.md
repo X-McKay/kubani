@@ -34,7 +34,7 @@ baseline.
 |---|---|---|---|---|
 | gpu-broker | vllm | 100m / 1 | 128Mi / 512Mi | rig0 |
 | gpu-broker-main | vllm | 100m / 1 | 128Mi / 512Mi | rig0 |
-| vLLM main | vllm | 2 / — | 48Gi / 56Gi | sparky |
+| vLLM main | vllm | 2 / — | 64Gi / 72Gi | sparky |
 | vLLM fast | vllm | 500m / — | 12Gi / 16Gi | sparky |
 | vLLM embeddings (on since MCP M3) | vllm | 500m / — | 12Gi / 14Gi | sparky |
 | Prometheus server | monitoring | 250m / 1 | 2Gi / 6Gi | rig0 |

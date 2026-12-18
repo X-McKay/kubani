@@ -9,7 +9,7 @@ observations and bounded advisory reasoning. Memory, repairs and legacy commands
 remain disabled. This does not qualify the platform backup/restore gate.
 
 LLM advice is explicitly enabled at `https://llm.almckay.io/v1`, model
-`Qwen3.6-35B-A3B-NVFP4`, for the two explicitly scoped field targets and synthetic reviews. Each target
+`Qwen4-35B-A3B-NVFP4`, for the two explicitly scoped field targets and synthetic reviews. Each target
 permits at most24 inference admissions per UTC day, separated by at least3600
 seconds across day boundaries. Core persists this budget; observations continue
 with an explicit skip reason when reasoning is not admitted. After deployment
