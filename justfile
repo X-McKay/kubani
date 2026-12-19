@@ -268,7 +268,7 @@ inference-manifest *ARGS:
 inference-restart engine *ARGS:
     ./infrastructure/scripts/ops/inference_restart.sh {{engine}} {{ARGS}}
 
-# engine: main | fast. Never restart first — see .claude/skills/incident-capture/SKILL.md.
+# engine: main | fast. Never restart first — see .agents/skills/incident-capture/SKILL.md.
 # Capture forensics (pod state, logs, events, /metrics, GPU Xid history) for a vLLM engine before restarting it.
 incident-capture engine:
     ./infrastructure/scripts/ops/incident_capture.sh {{engine}}
@@ -279,7 +279,7 @@ incident-capture engine:
 capacity *ARGS:
     uv run python infrastructure/scripts/ops/capacity.py {{ARGS}}
 
-# host: e.g. sparky. mode: pre | post. See .claude/skills/host-maintenance/SKILL.md.
+# host: e.g. sparky. mode: pre | post. See .agents/skills/host-maintenance/SKILL.md.
 # Does not drain automatically — sparky's vLLM engines use Recreate, and when
 # to let them stop is the operator's call.
 # Pre/post checklist for a host maintenance window (driver/kernel/OS update): cordon + checks, or uncordon + verify.

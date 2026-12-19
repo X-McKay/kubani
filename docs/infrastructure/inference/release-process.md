@@ -20,7 +20,7 @@ token, inter-token latency, decode and aggregate throughput, sleep/wake
 latency, and stability under sustained load.
 
 Claude runs this through the `inference-release` skill
-(`.claude/skills/inference-release/SKILL.md`).
+(`.agents/skills/inference-release/SKILL.md`).
 
 ## Tooling
 

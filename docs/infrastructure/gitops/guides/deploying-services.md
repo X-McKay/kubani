@@ -28,7 +28,7 @@ reconciles on its own 10-minute interval on top of that — a push is not
 instantaneous, but it is never more than about 10 minutes away without
 doing anything by hand. There is no `kubani` CLI in this repo; image
 versioning and shipping happen in the workstream that owns each workload
-(see `.claude/CLAUDE.md`).
+(see `AGENTS.md`).
 
 ## Prerequisites
 

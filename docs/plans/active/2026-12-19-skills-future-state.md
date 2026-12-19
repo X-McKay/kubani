@@ -1,9 +1,11 @@
 # Skills: inventory and future state — 2026-12-19
 
-**Status:** proposal for discussion, nothing built. Requested by Al on
-2026-12-19: build the skills out to the
-[Agent Skills specification](https://agentskills.io/specification), hold the
-procedures in them, and chain them into workflows for Claude Code and Codex.
+**Status:** in progress. Requested by Al on 2026-12-19: build the skills out
+to the [Agent Skills specification](https://agentskills.io/specification),
+hold the procedures in them, and chain them into workflows for Claude Code
+and Codex. Al accepted the recommendations in section 10 the same day and
+asked to review each skill change on its own, so every new or refitted skill
+is its own commit. Step 1 of section 9 is done.
 
 ## 1. What the specifications fix
 
@@ -311,6 +313,10 @@ does for gateway keys (stage outside the tree, encrypt, shred).
 
 `skills-ref validate` can run beside it in CI as the specification's own
 check.
+
+The section and hand-off checks skip the five skills written before the
+template, named in `NOT_YET_ON_TEMPLATE` in the test. Each refit removes its
+name.
 
 One exception to "six fields only" needs a decision: the two operator-led
 skills (`secret-leak-response`, `host-provision`) should not be started by a

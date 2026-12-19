@@ -60,4 +60,4 @@ echo "docs/infrastructure/configuration/authentik-app-access.md:"
 echo "  | ai.almckay.io (or the relevant hostname) | Agent / service -> LLM API | gateway-key-$NAME | $(date -u +%Y-%m-%d) |"
 echo
 echo "Then attach a token budget and AgentgatewayPolicy referencing gateway-key-$NAME"
-echo "(see .claude/skills/gateway-onboard/SKILL.md)."
+echo "(see .agents/skills/gateway-onboard/SKILL.md)."

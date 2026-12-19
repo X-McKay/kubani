@@ -58,13 +58,16 @@ just nodes                 # Show Kubernetes nodes
 ├── infrastructure/
 │   ├── ansible/
 │   ├── gitops/
-│   ├── scripts/
-│   └── sops/
+│   ├── mcp/
+│   ├── registry/
+│   └── scripts/
 ├── docs/
 │   ├── infrastructure/
 │   ├── plans/
 │   └── troubleshooting/
 ├── tests/
+├── .agents/skills/
+├── AGENTS.md
 ├── justfile
 ├── .mise.toml
 └── pyproject.toml
@@ -72,4 +75,4 @@ just nodes                 # Show Kubernetes nodes
 
 ## Working with coding agents
 
-[AGENTS.md](AGENTS.md) is the entry point for any coding agent. Claude Code reads [.claude/CLAUDE.md](.claude/CLAUDE.md); the guards that apply to every tool are the git hooks and CI, described in [docs/infrastructure/operations/claude-guards.md](docs/infrastructure/operations/claude-guards.md).
+[AGENTS.md](AGENTS.md) is the one instruction file for every coding agent; Claude Code and Codex both read it. The procedures are skills under [.agents/skills/](.agents/skills/), which `.claude/skills` links to so both tools load the same files. The guards that apply to every tool are the git hooks and CI, described in [docs/infrastructure/operations/claude-guards.md](docs/infrastructure/operations/claude-guards.md).

@@ -53,7 +53,7 @@ a GB10: `aarch64`, sm_121, CUDA 13. Verify a candidate vLLM image against
   `capabilities: {drop: ["ALL"]}`, `seccompProfile: {type: RuntimeDefault}`,
   `allowPrivilegeEscalation: false`
 - A `topology.kubani.io/*` nodeSelector — placement follows the topology
-  labels, never a hostname (see `.claude/CLAUDE.md`)
+  labels, never a hostname (see `AGENTS.md`)
 - A line in the capacity ledger (`docs/infrastructure/cluster/capacity.md`)
   before the PR merges — `just capacity` checks it against the cluster
 - `reloader.stakater.com/auto: "true"` on any workload that reads a
@@ -82,7 +82,7 @@ Cluster-services namespaces managed from this repo:
 - `auth` — authentik
 - `ai-gateway` — agentgateway (Phase 2): model routing, API-key budgets,
   MCP backends in Phase 4. See `.claude/rules/auth.md` and
-  `.claude/skills/gateway-onboard/SKILL.md`.
+  `.agents/skills/gateway-onboard/SKILL.md`.
 - `temporal` — workflow orchestration
 - `vllm` — LLM inference
 - `registry` — cluster Docker image registry

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Capture forensic evidence for a vLLM engine incident before anything is
-# restarted. See .claude/skills/incident-capture/SKILL.md — never restart
+# restarted. See .agents/skills/incident-capture/SKILL.md — never restart
 # first, the 2026-09-25 stall record exists because no stack was captured.
 #
 #   incident_capture.sh <main|fast>

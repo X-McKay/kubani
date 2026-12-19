@@ -100,7 +100,7 @@ just incident-capture main   # or: fast
 just inference-restart main  # or: fast — never `kubectl rollout restart`
 ```
 
-See `.claude/skills/incident-capture/SKILL.md` and
+See `.agents/skills/incident-capture/SKILL.md` and
 `.claude/rules/kubernetes.md` ("Never on Flux-managed workloads").
 
 ### Step 3: Check Known Issues

@@ -46,9 +46,9 @@ truth and this file should be updated to match.
   policies.
 - **The tailnet ACL is the outer layer.** Every mechanism above assumes
   `*.almckay.io` is reachable only over the tailnet (see
-  `.claude/CLAUDE.md` invariants); it is not a substitute for per-surface
+  `AGENTS.md` invariants); it is not a substitute for per-surface
   auth, but it is what keeps a misconfigured or not-yet-authenticated
   service from being internet-reachable in the meantime.
 - Adding a model, MCP backend, or agent identity behind the gateway: follow
-  `.claude/skills/gateway-onboard/SKILL.md`. Adding or changing an Authentik
-  application: follow `.claude/skills/authentik-app/SKILL.md`.
+  `.agents/skills/gateway-onboard/SKILL.md`. Adding or changing an Authentik
+  application: follow `.agents/skills/authentik-app/SKILL.md`.

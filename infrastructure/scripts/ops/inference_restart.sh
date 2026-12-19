@@ -10,7 +10,7 @@
 #
 # --no-capture suppresses the "capture forensics first" reminder. It exists
 # for a second restart attempt within the same incident, not as a default —
-# see .claude/skills/incident-capture/SKILL.md.
+# see .agents/skills/incident-capture/SKILL.md.
 set -euo pipefail
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }

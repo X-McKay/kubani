@@ -100,7 +100,7 @@ kubectl exec -it <pod> -n <namespace> -- /bin/bash
 - `monitoring` — prometheus, grafana, alertmanager, Alloy, Loki, ntfy (Phase 0)
 - `auth` — authentik
 - `ai-gateway` — agentgateway (Phase 2: model routing, API-key policy, MCP
-  backends in Phase 4) — see `.claude/skills/gateway-onboard/SKILL.md`
+  backends in Phase 4) — see `.agents/skills/gateway-onboard/SKILL.md`
 - `temporal` — workflows
 - `vllm` — LLM inference
 - `registry` — cluster image registry
