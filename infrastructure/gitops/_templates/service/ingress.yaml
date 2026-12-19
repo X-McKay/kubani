@@ -2,7 +2,7 @@
 # to the Tailscale IPs of the nodes running Traefik's ServiceLB, and
 # cert-manager's DNS-01 solver issues the certificate from the same record.
 # Reachability is tailnet-only regardless of the public DNS entry — see
-# invariant 1 in docs/plans/ideas/2026-09-29-inference-platform-roadmap.md
+# invariant 1 in docs/plans/active/2026-09-29-inference-platform-roadmap.md
 # section 3.
 apiVersion: networking.k8s.io/v1
 kind: Ingress

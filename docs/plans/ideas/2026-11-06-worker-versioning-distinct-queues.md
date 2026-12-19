@@ -20,7 +20,7 @@ not current-worker evidence.
 | Session | sessions-tenant-test | sessions-tenant-test-governed-v1 | session-runner-tenant-test-governed-v1 |
 | Cleanup | cleanup-tenant-test | cleanup-tenant-test-governed-v1 | cleanup-reconciler-tenant-test-governed-v1 |
 
-The inactive [templates](../../infrastructure/gitops/apps/agent-platform/worker-versions/README.md)
+The inactive [templates](../../../infrastructure/gitops/apps/agent-platform/worker-versions/README.md)
 use different app labels and build-specific immutable selectors. Six matching
 role/pool NetPol additions grant both halves of each path, while existing workers
 retain their original policies. Shared RWO artifacts require same-node placement

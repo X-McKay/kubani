@@ -37,7 +37,7 @@ helper that moves the pins.
 (`infrastructure/gitops/infrastructure/sigstore/README.md`,
 `infrastructure/gitops/infrastructure/kyverno/policies/agent-image-signature.yaml`),
 the agent repository golden path
-(`docs/plans/ideas/2026-11-09-agent-repo-golden-path.md`), and the open plan in
+(`docs/plans/active/2026-11-09-agent-repo-golden-path.md`), and the open plan in
 kubani PR #246 (agent supply chain and governance).
 
 The platform images (the Agent Policy Service, the Session Runner, the Registry
@@ -72,7 +72,7 @@ Nothing else in Phase 1 needs the operator. Phases 2 to 4 follow from Phase 1
 and from measurements, not from decisions.
 
 **How this relates to the wider redesign.** The redesign recorded in
-`docs/plans/ideas/2026-11-11-agent-delivery-redesign.md` (written on another
+`docs/plans/active/2026-11-11-agent-delivery-redesign.md` (written on another
 branch; not read from this one) decided on 2026-11-11 that releases are
 produced by CI/CD on a merge to `main`, on a self-hosted runner scale set for
 each trusted repository, with the registry credential held on the runner and
@@ -169,7 +169,7 @@ a platform release runs. The existing scale set allows two runners (read
 here); the report points at `just capacity` to check this and gives no measured
 figure. The build sidecar has been killed for exceeding 12Gi four times during
 `apt` retries, with the cause unproven (read,
-`docs/infrastructure/configuration/agent-runtime-platform-phase-b-qualification.md:1419-1429`).
+the Phase B qualification record, since removed from the tree).
 That is why decision (c) limits platform releases to one job at a time. zetra
 is public (observed live, and read again on 2026-11-10), so the job guard is
 what keeps other zetra workflows off the runner.
@@ -415,7 +415,7 @@ Every one of these was built by hand on rig0 from a zetra checkout with
 `docker build --pull --no-cache` and pushed (read, the kubani PR #415 body and
 the "Built from" comments in the manifests). The documents say the images were
 pushed unsigned
-(`docs/infrastructure/configuration/agent-runtime-platform-handoff.md:34-36`).
+(the platform handoff of 2026-11-02, since removed from the tree).
 Whether any of them has a signature in the registry was not verified; it could
 not be determined without registry access.
 
@@ -980,6 +980,6 @@ signature check on running pods (Phase 3a).
   document read them at `606effc5`.
 - The GitHub API on 2026-11-10 for zetra's visibility, branch protection,
   rulesets and tags.
-- `docs/plans/ideas/2026-11-11-agent-delivery-redesign.md`, written on another
+- `docs/plans/active/2026-11-11-agent-delivery-redesign.md`, written on another
   branch and not read from this one. The decisions in section 1 are restated
   from the instruction that carried them, dated 2026-11-11.

@@ -774,7 +774,7 @@ spec:
                   spec_severity: "2"
                 annotations:
                   summary: "APS allowed inference but settled no reservation in 30m: check Alloy's otelcol.exporter.otlp.aps"
-                  runbook_url: https://github.com/X-McKay/kubani/blob/main/docs/infrastructure/configuration/agent-runtime-platform-phase-b-qualification.md
+                  runbook_url: https://github.com/X-McKay/kubani/blob/main/docs/infrastructure/configuration/agent-operations.md
               - alert: AgentPlatformControllerRestarting
                 # The Registry Controller crash-looped unnoticed for three days
                 # in November 2026 (OOM); each restart re-verifies every release.
@@ -784,4 +784,4 @@ spec:
                   spec_severity: "2"
                 annotations:
                   summary: "registry-controller restarted more than 3 times in 30m"
-                  runbook_url: https://github.com/X-McKay/kubani/blob/main/docs/infrastructure/configuration/agent-runtime-platform-handoff.md
+                  runbook_url: https://github.com/X-McKay/kubani/blob/main/docs/infrastructure/configuration/agent-operations.md

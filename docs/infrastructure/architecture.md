@@ -103,5 +103,5 @@ See also:
 
 - [Infrastructure Decision Record](decisions.md)
 - [Cluster Stability Reference](cluster/cluster-stability.md)
-- [Cluster audit follow-up](../plans/ideas/2026-05-09-audit-followup.md)
+- [Cluster audit follow-up](../plans/archive/2026-05-09-audit-followup.md)
 - [Flannel route troubleshooting](../troubleshooting/flannel-routes-lost-after-tailscale-upgrade.md)

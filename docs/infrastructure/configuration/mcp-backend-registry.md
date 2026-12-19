@@ -207,8 +207,7 @@ were identical to the pre-registration baseline. Existing generated runtime YAML
 human access, PostgreSQL descriptor and all fixture budgets are unchanged.
 That checkpoint had ten of 13 offline preflights passing, with only the three
 intentional conformance budget failures; every Kubernetes dependency grant passed.
-The later model-free fixture correction brings the matrix to 13/13; see the
-[current preflight evidence](agent-onboarding-preflight.md#explicit-model-free-fixtures-2026-11-08).
+The later model-free fixture correction brings the matrix to 13/13.
 
 The actual investigator live preflight passed all 18 registration layers,
 including ServiceAccount, role binding and effective view permissions. Identity

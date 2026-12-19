@@ -6,7 +6,7 @@
 through the existing `ai` agentgateway with Authentik OAuth; NVIDIA OpenShell
 on Kubani; an observe-only Tetragon (eBPF) trial on one node.
 **Builds on:** roadmap Phase 3 and Phase 4
-(`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`), the auth
+(`docs/plans/active/2026-09-29-inference-platform-roadmap.md`), the auth
 decision table (`.claude/rules/auth.md`), `gateway-onboard` and
 `authentik-app` skills.
 

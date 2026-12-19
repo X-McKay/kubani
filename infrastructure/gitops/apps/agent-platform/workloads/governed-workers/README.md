@@ -4,7 +4,7 @@ All four Deployments are configured with one replica after the separate reviewed
 zero-replica staging step. They poll only their distinct governed queues. Starting
 these candidates does not promote a Temporal version or route the legacy cleanup
 Schedule; root performs those guarded operations separately under the
-[live qualification plan](../../../../../../docs/plans/2026-11-06-worker-versioning-live-qualification.md).
+[live qualification plan](../../../../../../docs/plans/ideas/2026-11-06-worker-versioning-live-qualification.md).
 Legacy workers, image pins and histories remain retained. Worker readiness alone
 does not qualify routing, storage concurrency, replay, rollback or retention.
 

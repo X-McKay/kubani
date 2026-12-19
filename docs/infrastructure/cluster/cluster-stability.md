@@ -22,7 +22,7 @@ Workloads should target topology labels rather than hard-coded node names whenev
 
 The monitoring stack moved from Optional to Platform: it is revived, not
 paused (roadmap 0.1 and 0.2,
-[2026-09-29-inference-platform-roadmap.md](../../plans/ideas/2026-09-29-inference-platform-roadmap.md)).
+[2026-09-29-inference-platform-roadmap.md](../../plans/active/2026-09-29-inference-platform-roadmap.md)).
 Loki is uncommented in `apps/monitoring/kustomization.yaml`; Prometheus,
 Alertmanager and Grafana carry explicit replica counts plus Flux
 `driftDetection: enabled` so a future hand-scale-to-zero is corrected
@@ -34,7 +34,7 @@ roadmap phase. Alertmanager routes alerts through a small bridge
 gap that let the 2026-09-25 engine stall and backup failure go unnoticed.
 The longer-term observability question this revival partially answers is
 tracked in
-[2026-05-09-audit-followup.md](../../plans/ideas/2026-05-09-audit-followup.md).
+[2026-05-09-audit-followup.md](../../plans/archive/2026-05-09-audit-followup.md).
 
 `validate_cluster.sh` reads these tiers: a `required` service with no pods fails
 the run, an `optional` one reports "not deployed" and passes. Move a service

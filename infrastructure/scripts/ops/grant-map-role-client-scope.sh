@@ -29,8 +29,8 @@
 # Secrets remain in Keycloak's existing environment and are never printed or
 # copied to this script. Idempotent: skips objects that already exist; it does
 # not overwrite existing policies. Evaluate existing objects if they differ.
-# No manage-realm grant is needed. References and verification evidence:
-# docs/infrastructure/configuration/agent-runtime-platform-phase-b-qualification.md
+# No manage-realm grant is needed. Reference:
+# docs/infrastructure/configuration/agent-runtime-platform-spec.md section 7
 set -euo pipefail
 export KUBECONFIG=/home/al/.kube/config
 KC=$(kubectl get pod -n auth -l app.kubernetes.io/name=keycloak -o jsonpath='{.items[0].metadata.name}')

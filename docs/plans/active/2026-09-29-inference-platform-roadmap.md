@@ -6,7 +6,7 @@ cluster-wide items that make those observable and safe.
 **Companions:** `docs/infrastructure/inference/release-process.md`,
 `docs/troubleshooting/vllm-main-engine-hang-gb10.md`,
 `docs/plans/active/2026-08-16-vllm-gpu-sleep-wake-broker.md`,
-`docs/plans/ideas/2026-05-09-audit-followup.md`,
+`docs/plans/archive/2026-05-09-audit-followup.md`,
 `docs/plans/ideas/2026-06-07-cluster-stability-and-maintenance.md`.
 
 ---

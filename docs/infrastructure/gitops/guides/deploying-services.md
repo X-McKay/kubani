@@ -115,7 +115,7 @@ KUBECONFIG=/home/al/.kube/config kubectl get ingress my-service -n platform
 The hostname is always `<name>.almckay.io` — never `.local`; every
 `*.almckay.io` name resolves through Cloudflare to Traefik on the
 Tailscale IPs, so it is reachable only from the tailnet (see invariant 1 in
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` section 3).
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md` section 3).
 
 ```bash
 curl -sk https://myservice.almckay.io/healthz

@@ -1365,8 +1365,7 @@ This verifies the current grant without widening authority or disrupting a
 client. It does not resolve the cause of the historical 403 observations.
 
 The operator-run [grant script](../../../infrastructure/scripts/ops/grant-map-role-client-scope.sh)
-and [verification evidence](evidence/agent-runtime-platform-keycloak-scope-verification-2026-11-06.json)
-are retained with qualification finding 14. The script skips existing
+is retained. The script skips existing
 objects and does not overwrite policy configuration. `manage-realm` is
 not granted.
 
@@ -3534,61 +3533,6 @@ The `conformance` agent's image contains the SDK plus a `probe` tool set that th
 | B (identity provider, gateway, APS in agent mode, runner) | T4, T5, T6, T7, T8, T9a, T9b, T11, T12, T13, T13b, T14, T15, T17, T19, T20, T21, T22, T23, T24, T25, T26 |
 | C (delegation) | T10a first, then T10, T16, T18 |
 | D (enterprise hardening) | all, on every cluster, plus the per-cluster variant of T4 with that cluster's issuer, and T30 for every agent before production |
-
-**Qualification note, 2026-11-06:** [Run 16](agent-runtime-platform-phase-b-qualification.md#run-16-full-t19-cache-separation-requirement-first-qualifies)
-first qualifies full T19; run 18 repeats its 100 MCP requests within 10 seconds
-and four model probes, with 104 distinct decisions. Earlier five-cycle results
-retain their limited scope. [Run 17](agent-runtime-platform-phase-b-qualification.md#run-17-corrected-admission-batch-first-qualifies-t22)
-passes T9a/T9b/T22 with all 50 checks true; run 15 remains a historical error.
-[Run 18](agent-runtime-platform-phase-b-qualification.md#run-18-authentic-t5-fixtures-pass-t4-evidence-and-t11-probe-remain-failed)
-first passes authentic human/API-audience T5 fixtures, but stays failed on T4's
-missing issuance evidence and T11's missing probe invocation.
-[Run 19](agent-runtime-platform-phase-b-qualification.md#run-19-t20-qualifies-first-t15-cancellation-timing-remains-failed)
-first passes T20 with exact restoration, while T15's first cancellation timing
-remains historically failed. The later log-window/timing corrections are qualified
-by new reports, not by rewriting these failures.
-[Run 20](agent-runtime-platform-phase-b-qualification.md#run-20-protocol-faults-and-bounded-worker-memory-first-qualify-t25)
-first passes T25: five real protocol faults through three generations, six healthy
-controls, all 191 checks, confirmed checkpoint/delete/fence ordering, and bounded
-RSS/high-water on the same worker/process with zero restarts. The memory result
-is scoped to the exclusive batch with explicit 64 MiB growth/headroom thresholds
-under its 1 GiB limit.
-[Run 21](agent-runtime-platform-phase-b-qualification.md#run-21-exact-t4-first-passes-all-nine-selected-tests-pass)
-first passes exact T4 with committed claims matching the sole current-Pod/JTI
-issuance, and all nine selected tests pass (115 checks).
-[Run 22](agent-runtime-platform-phase-b-qualification.md#run-22-active-session-revocation-first-qualifies-t15)
-first passes T15 in both rounds (38 checks): real Agent-disable and cancellation
-denials on both replicas,
-47.015/7.917 ms conservative first-stop-to-same-replica-403 bounds, delayed
-deletion, exact restoration and cleanup.
-[Run 23](agent-runtime-platform-phase-b-qualification.md#run-23-session-budget-concurrency-and-tampered-state-recovery-qualify-t13b)
-first passes T13b (28 checks) against the dedicated byte-token backend: exact
-1,000-token limit, three of ten concurrent requests admitted, settlement within
-five seconds, independent session and continued refusal after zeroed guest-state
-checkpoint recovery. This proves the budget path, not Qwen accounting.
-[Run 24](agent-runtime-platform-phase-b-qualification.md#run-24-daily-budget-batch-records-a-timeout)
-records T13 TimeoutError with no retained checks; T13 remains open.
-[Runs 25–27](agent-runtime-platform-phase-b-qualification.md#run-25-scale-patch-fails-before-the-aps-outage)
-remain failed T17 attempts. Runs 25/26 never establish an outage. Run 27 records 900
-real responses, all 63 eligible requests 403, continuous 5 Hz and ten seconds with
-no APS Pods/endpoints, but fails three operator-receipt/generation checks because
-Flux pause/resume transitions are missing; those narrower traffic observations
-do not qualify T17. [Run 28](agent-runtime-platform-phase-b-qualification.md#run-28-aps-outage-first-qualifies-t17)
-supplies the first complete pass: all 18 checks, 900 real responses, all 63
-eligible requests 403, uninterrupted 5 Hz, zero-Pod/endpoint window, exact v2
-operator transitions and restored successes. Runs 25–27 remain failed.
-[Run 29](agent-runtime-platform-phase-b-qualification.md#run-29-t23-healthy-control-exposes-capture-fanout)
-fails T23's initial-control correlation despite three completed boundaries and
-cleanup; no fault cases run. A complete fixed-method/stateless-handshake join and
-new full report remain required. [Run 30](agent-runtime-platform-phase-b-qualification.md#run-30-daily-budget-retry-retains-evidence-but-misses-replacement)
-records T13 TimeoutError with partial ledger evidence and no gateway replacement.
-The operator's Kubernetes string deserialization is diagnosed separately; neither
-late action nor a ledger reset can qualify the missing post-replacement check.
-T12 remains agent-mode only. These
-results do not complete Phase B. Phase A T2a still has ten recorded starts,
-not 100; its negative-case exit wording now follows the existing 5.5 distinction
-between a detected leak (3) and attestation timeout (4), with neither permitting
-agent startup. T27/T29 remain unqualified.
 
 ### 15.4 Harness rules
 

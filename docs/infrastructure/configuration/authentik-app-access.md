@@ -90,7 +90,7 @@ surface, record the choice in the service's `auth.md`
 
 The last two rows describe what already exists (`vllm`, `database`, `cache`
 namespaces); the gateway rows apply once agentgateway lands in Phase 2/3 of
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`.
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md`.
 
 ## Auth inventory
 
@@ -159,13 +159,13 @@ What is known: every `*.almckay.io` hostname resolves via Cloudflare to
 Traefik's ServiceLB on the Tailscale IPs of the cluster nodes, so every
 service in this table is reachable only from the tailnet regardless of
 whatever HTTP-layer auth sits in front of it (see invariant 1 in
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` section 3).
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md` section 3).
 That makes the tailnet ACL the true outer layer for everything in this
 document, including the hosts marked "none today."
 
 What is not known: which devices on the tailnet should reach which ports.
 This question was raised and left open in the May 2026 audit
-(`docs/plans/ideas/2026-05-09-audit-followup.md`) and is still open. The
+(`docs/plans/archive/2026-05-09-audit-followup.md`) and is still open. The
 operator decision required is whether to move from "any tailnet device
 reaches any `*.almckay.io` host" to a scoped ACL that limits, for example,
 which devices can reach `registry.almckay.io`'s push path or the database

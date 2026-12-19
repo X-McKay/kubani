@@ -56,7 +56,7 @@ roadmap section 9.1; they are not redefined per profile.
 
 ### Rules that apply to every stage
 
-Carried over from `docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`
+Carried over from `docs/plans/active/2026-09-29-inference-platform-roadmap.md`
 section 9.1, because they are process rules, not vLLM-specific ones:
 
 1. **One PR, one variable, one ring.** A stage is a single Flux-applied
@@ -185,5 +185,5 @@ Authentik, PostgreSQL, Longhorn, host>
 - [Platform releases](releases/README.md)
 - [Scheduled audit](scheduled-audit.md) — the drift bench this process
   feeds into monthly
-- `docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` sections
+- `docs/plans/active/2026-09-29-inference-platform-roadmap.md` sections
   9.1–9.6 — the rollout rules this document generalises

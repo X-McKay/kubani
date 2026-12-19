@@ -290,7 +290,7 @@ up to five are named).
 | exit 1, `the session's outcome was COMPLETED; its sandbox was cleaned up; no snapshot of its workspace was recorded` | The session finished and was cleaned up, but no snapshot exists, so there is no `workspace/report.md` to copy | `status.json` `result.snapshot` | `run` reads the report from `workspace/report.md` in the snapshot (see above), so a session with no snapshot has none to give; why the agent left none is in its own record |
 | exit 1, `the session completed and its sandbox was cleaned up, but its workspace holds no report.md, so there is no report to copy out; the record is <dir>/status.json` | The session completed, was cleaned up and left a snapshot, but its agent wrote no `report.md`. The usual cause is an agent that writes the report only from a tool, and a model that answered in text without calling it; a small model does this readily | `status.json`: `confirmed: true`, `cleanup: CONFIRMED`, and no `report` | Nothing is left running and nothing needs cleaning, so running again is safe. Word the task so the model calls the tool that writes the report, or have the agent write `report.md` whatever the model does |
 | exit 1, a message that also holds `the workflow status was TIMED_OUT`, as in `the session's outcome was FAILED; its sandbox was cleaned up; the workflow status was TIMED_OUT` | The workflow's status is not `COMPLETED` although the session recorded an outcome, so both are named; the message does not say more | `status.json` `result` and `query` | Read the record; this table has nothing further to say about it |
-| The session fails at its first model call: `status.json` has outcome `FAILED`, no tokens used, the guest's `BudgetExceeded`, and the gateway's decision `deny.budget_exhausted` (HTTP 429) | The Agent's `tokensPerSession` or `tokensPerDay` is below the backend's reservation. The APS reserves the backend's whole `maxModelLen` for every call: 131072 for `llm-main`, 32768 for `llm-fast` (`APS_BACKEND_CATALOGUE` in `agent-policy-service.yaml`). A smaller budget admits no call. `register`, `sync` and `check-sync` refuse such an Agent, so it is one committed before that check existed | The APS and gateway logs for `deny.budget_exhausted`; `just agent check-sync` names the agent and the field; [the Phase B record](agent-runtime-platform-phase-b-qualification.md) (run 3) and the [deviations table](agent-runtime-platform.md) | Raise the budget in the agent's source to at least the reservation, release a new version and follow procedure 2. Changing the applied Agent alone does not help: a release compiles its policy from the declaration it carries, and an older release that carries none would show `PolicyDrift` |
+| The session fails at its first model call: `status.json` has outcome `FAILED`, no tokens used, the guest's `BudgetExceeded`, and the gateway's decision `deny.budget_exhausted` (HTTP 429) | The Agent's `tokensPerSession` or `tokensPerDay` is below the backend's reservation. The APS reserves the backend's whole `maxModelLen` for every call: 131072 for `llm-main`, 32768 for `llm-fast` (`APS_BACKEND_CATALOGUE` in `agent-policy-service.yaml`). A smaller budget admits no call. `register`, `sync` and `check-sync` refuse such an Agent, so it is one committed before that check existed | The APS and gateway logs for `deny.budget_exhausted`; `just agent check-sync` names the agent and the field; the [deviations table](agent-runtime-platform.md) | Raise the budget in the agent's source to at least the reservation, release a new version and follow procedure 2. Changing the applied Agent alone does not help: a release compiles its policy from the declaration it carries, and an older release that carries none would show `PolicyDrift` |
 | The first model call is admitted and a later one is `deny.budget_exhausted` | The budget holds one reservation but not two. A reservation stays at the full amount until it settles; a tool that makes a model call of its own while the session's call is unsettled needs room for two (`floor((budget - spent - inflight) / reservation)` calls). A settlement stream that stopped has the same effect: nothing settles, and the second call is refused | The `AgentPlatformSettlementStalled` alert; Alloy's exporter errors (the Phase B record, runs 4 and 5) | Budget at least two reservations for such an agent. If the alert is firing, restore settlement first |
 | `NOT_SUBMITTED`, exit 3, `no consent was recorded in time; no consent command reached the deposit step and no workflow was started`, or the sign-in at this terminal was not completed in time | Nobody signed in. The release requires delegation and `--consent-timeout` passed. Nothing was submitted | [What can go wrong](#what-can-go-wrong); `deposit.attempted` in the run directory | Run again and have the person sign in; consent is a person's step. If the reason says a grant may be held, it stays until the cleanup reconciler's next pass |
 | exit 124, `the wait ended before the session did (status RUNNING)`, `timedOut: true` | `--wait-timeout` passed (900 s by default). The session is not cancelled unless `--cancel-on-timeout` was given | `just agent status --receipt <path>`, the `next` the document names | `just agent wait --receipt <path>`; do not run again, that starts a second session |
@@ -613,9 +613,8 @@ handle.
 `run` makes the deposit itself, from the person's consent at run time, so no
 handle has to exist beforehand. As of 2026-11-10 that path has run only
 against test stand-ins: no deposit has been made at the live APS, and
-investigator, whose need for delegation
-[the platform handoff](agent-runtime-platform-handoff.md) files under Phase C,
-has not run a session. The steps of the design
+investigator, whose need for delegation belongs to Phase C, has not run a
+session. The steps of the design
 ([spec](agent-runtime-platform-spec.md) section 4.3) and what exists for each:
 
 | Step | Who performs it | State on 2026-11-10 |
@@ -1390,23 +1389,6 @@ Limits:
   as affected.
 - `tests/test_dependency_gate_workflow.py` holds the workflow file to the rules
   in its header. A failure there is a stop, not a test to relax.
-
-## Verification (2026-11-09)
-
-- All 13 Agents were synced from zetra-agents `202768da`; `kubectl kustomize`
-  of `apps/agents` rendered 48 identical objects before and after, and
-  `check-sync --source` passed for every agent.
-- `stage db-admin db-admin/v0.1.1 --source` in a disposable copy reproduced the
-  committed release exactly (modulo header and pragmas) with manifest and lock
-  hashes verified at `buildRevision`; in the real tree it refused the duplicate.
-- `approve` against the already-approved live db-admin release refused at the
-  live gate; its 19 offline tests cover every other gate.
-- `just agent run db-admin --task ...` submitted one ordinary session through
-  the tenant runner: `COMPLETED`, 11 boundaries, generation 1, cleanup
-  `CLEANED` with stop OK / delete DELETED / grant OK, no sandbox Pod left, and
-  the report plus four evidence links were copied out. `status --receipt` on
-  the finished run returned the same envelope. This is a bounded deployment
-  check of the tooling, not qualification.
 
 ## Boundaries
 

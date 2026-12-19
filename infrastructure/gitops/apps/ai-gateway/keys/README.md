@@ -4,7 +4,7 @@ This directory is a placeholder. No key material exists here and none should
 be added except through the SOPS workflow described below.
 
 Roadmap Phase 3 (`3.2` in
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`) introduces
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md`) introduces
 agentgateway virtual keys: one API key per agent/workstream, each with a
 token budget, issued via the `just gateway-key <name>` recipe described in
 the roadmap (section 10.2). That recipe generates a key, encrypts it with
