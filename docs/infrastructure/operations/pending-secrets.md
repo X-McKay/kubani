@@ -112,17 +112,39 @@ gateway's `agents-mcp-github` backend reuses `ai-gateway/github-mcp-pat`.
    ```
    Run it through `kubectl exec` with the password read from `sops -d` into a
    shell variable, never into a file in the repo.
-2. **Authentik application for the broker** (before Phase C; agent mode has no
-   human login, and until this exists the realm's `authentik` provider cannot
-   complete a login): an OAuth2 provider
-   and application with slug `keycloak-agents`, confidential, redirect URI
-   `https://idp.almckay.io/realms/agents/broker/authentik/endpoint`,
-   `grant_types` listed explicitly (lesson above), scopes openid/profile/email.
-   Client ID and secret are in `apps/keycloak/keycloak-authentik-broker.enc.yaml`.
-   Declare it as a blueprint in `apps/authentik/blueprints-configmap.yaml`
-   reading `!Env` values from `keycloak-authentik-broker` (same pattern as
-   Grafana), and add the `idp.almckay.io` row to the auth inventory in
-   `docs/infrastructure/configuration/authentik-app-access.md`.
+2. **Authentik application for the broker**: application and OAuth2 provider
+   `keycloak-agents`, declared in `apps/authentik/blueprints-configmap.yaml`
+   (`kubani-keycloak-agents.yaml`) with the client ID and secret from
+   `keycloak-authentik-broker`. Only the Authentik user `al` is bound to it.
+   Two operator steps remain, because Keycloak does not re-read the realm file
+   for an existing realm. Open an admin session first (in a `bash` shell):
+   ```bash
+   KC=$(kubectl get pod -n auth -l app.kubernetes.io/name=keycloak -o jsonpath='{.items[0].metadata.name}')
+   K() { kubectl exec -n auth "$KC" -- /opt/keycloak/bin/kcadm.sh "$@"; }
+   kubectl exec -n auth "$KC" -- sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"' >/dev/null
+   ```
+   a. Before the first sign-in, set the issuer Authentik really sends. It
+      builds `iss` from the host of the token request, which is the in-cluster
+      Service:
+   ```bash
+   K update identity-provider/instances/authentik -r agents -s 'config.issuer=http://authentik-server.auth.svc.cluster.local/application/o/keycloak-agents/'
+   K get identity-provider/instances/authentik -r agents --fields 'alias,enabled,config(issuer,tokenUrl,clientId)'
+   ```
+   b. Sign in once. Keycloak shows "Update Account Information": replace the
+      username `al` with one of at least 3 characters (Keycloak refuses
+      shorter ones) and fill in the last name, which Authentik does not send.
+      The registry command then refuses the token, because the new user has no
+      registry role yet. Grant it, with `WHO` set to the username just chosen:
+   ```bash
+   WHO=<your Keycloak username>
+   K get users -r agents -q username="$WHO" -q exact=true --fields username,enabled
+   K add-roles -r agents --uusername "$WHO" --rolename registry-operator
+   ```
+   Rehearsed 2026-12-19 in local containers of the cluster's Authentik and
+   Keycloak images: with the old issuer the sign-in fails with "Wrong issuer
+   from token"; after a and b the token carries audience `agent-registry` and
+   `registry-operator`, later sign-ins do not show the form again, and another
+   Authentik user is refused.
 3. **Internal CA trust**: DONE 2026-10-31. The public root certificate
    (SHA-256 24:54:62:F3:...:0C:F5:0A) is in `apps/agent-platform/ca-bundle.yaml`.
    Redo it when `just drift` reports the copy differs from the live Secret
