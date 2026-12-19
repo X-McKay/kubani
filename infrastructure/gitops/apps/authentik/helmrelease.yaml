@@ -76,6 +76,17 @@ spec:
             secretKeyRef:
               name: grafana-oidc-client
               key: GRAFANA_OAUTH_CLIENT_SECRET
+        # Keycloak `agents` realm broker client, read by the blueprint with !Env.
+        - name: KEYCLOAK_AGENTS_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-authentik-broker
+              key: client-id
+        - name: KEYCLOAK_AGENTS_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: keycloak-authentik-broker
+              key: client-secret
 
     # Server configuration
     server:
