@@ -176,6 +176,8 @@
       "Bash(git push --force * master)",
       "Bash(git push -f * main)",
       "Bash(git push -f * master)",
+      "Read(//**/age.key)",
+      "Read(//**/*.agekey)",
       "Write(age.key)",
       "Write(*.agekey)",
       "Write(.env.local)",

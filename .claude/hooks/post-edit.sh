@@ -1,83 +1,75 @@
 #!/bin/bash
-# Post-edit hook - runs after Write/Edit operations
-# Automatically formats and lints modified files
+# PostToolUse hook for Write and Edit: format Python, check YAML and JSON
+# syntax, and flag an unencrypted Kubernetes Secret in the file just written.
+#
+# The edit has already happened, so this never blocks. A finding is written to
+# stderr with exit 2, which is how a PostToolUse hook reaches Claude; anything
+# printed with exit 0 is never shown to it.
 
-# Get the file path from stdin with timeout to prevent hanging
-# Claude Code sends JSON via stdin with tool_input.file_path
-# GNU `timeout` is absent on macOS; without this guard the stdin read collapsed
-# to '{}' and the hook exited before checking anything. Fall back to running
-# the command directly: the harness enforces its own hook timeout anyway.
+set -uo pipefail
+
+# GNU `timeout` is absent on macOS; fall back to running the command directly.
 with_timeout() {
     if command -v timeout >/dev/null 2>&1; then timeout "$@"; else shift; "$@"; fi
 }
-INPUT=$(with_timeout 1s cat 2>/dev/null || echo '{}')
+INPUT=$(with_timeout 2s cat 2>/dev/null || echo '{}')
 
-# Parse file path from JSON - read input once, no seeking
-FILE=$(echo "$INPUT" | python3 -c "
+FILE=$(printf '%s' "$INPUT" | python3 -c "
 import sys, json
 try:
-    data = json.loads(sys.stdin.read())
-    ti = data.get('tool_input', {})
+    ti = json.load(sys.stdin).get('tool_input', {})
     print(ti.get('file_path', ti.get('path', '')))
-except:
+except Exception:
     print('')
 " 2>/dev/null)
 
-# If no file from JSON, try positional argument
-if [ -z "$FILE" ]; then
-    FILE="$1"
-fi
+[ -n "$FILE" ] && [ -f "$FILE" ] || exit 0
 
-# Exit if no file
-if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then
-    exit 0
-fi
+PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"
+SCANNER="$PROJECT_DIR/infrastructure/scripts/pre-commit/check-plaintext-secrets.py"
+FINDINGS=""
 
-# Get file extension
-EXT="${FILE##*.}"
+note() { FINDINGS+="$1"$'\n'; }
 
-# Process Python files
-if [ "$EXT" = "py" ]; then
-    # Run ruff formatter (fast)
-    if command -v ruff &> /dev/null; then
-        ruff format "$FILE" 2>/dev/null || true
-        ruff check --fix "$FILE" 2>/dev/null || true
-    fi
-fi
+# The project interpreter has PyYAML; the system python3 may not.
+project_python() {
+    (cd "$PROJECT_DIR" && with_timeout 20s uv run --quiet python "$@")
+}
 
-# Process YAML files
-if [ "$EXT" = "yaml" ] || [ "$EXT" = "yml" ]; then
-    # Validate YAML syntax
-    python3 -c "import yaml; yaml.safe_load(open('$FILE'))" 2>/dev/null || {
-        echo "⚠️  YAML syntax error in $FILE"
-    }
-
-    # Check for potential plaintext secrets in gitops files
-    if [[ "$FILE" == *"infrastructure/gitops"* ]] || [[ "$FILE" == *"secret"* ]]; then
-        if grep -qiE '(password|token|api.?key|secret|credential):\s*["\x27]?[a-zA-Z0-9+/=]{8,}' "$FILE" 2>/dev/null; then
-            if ! grep -q "sops:" "$FILE" 2>/dev/null; then
-                echo "⚠️  WARNING: Potential plaintext secret detected in $FILE"
-                echo "  Secrets must be encrypted with SOPS (.enc.yaml)"
-                echo "  See: .claude/rules/secrets.md"
-            fi
+case "$FILE" in
+    *.py)
+        if command -v ruff >/dev/null 2>&1; then
+            ruff format --quiet "$FILE" 2>/dev/null || true
+            ruff check --quiet --fix "$FILE" 2>/dev/null || true
         fi
-    fi
-fi
+        ;;
+    *.yaml | *.yml)
+        command -v uv >/dev/null 2>&1 && [ -n "$PROJECT_DIR" ] || exit 0
+        # compose_all checks syntax only: multi-document files and custom tags
+        # (such as !vault) are valid and must not be reported.
+        if ! ERR=$(project_python -c '
+import sys, yaml
+with open(sys.argv[1]) as f:
+    for _ in yaml.compose_all(f):
+        pass
+' "$FILE" 2>&1); then
+            note "YAML syntax error in $FILE: $(printf '%s' "$ERR" | tail -n 3 | tr '\n' ' ')"
+        elif [ -f "$SCANNER" ] && grep -qE '^kind:[[:space:]]*Secret' "$FILE"; then
+            # Only files that declare a Secret: the scanner reports a file it
+            # cannot construct (custom tags) as a finding.
+            OUT=$(project_python "$SCANNER" "$FILE" 2>&1)
+            [ $? -eq 1 ] && note "$OUT"
+        fi
+        ;;
+    *.json)
+        if ! ERR=$(python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$FILE" 2>&1); then
+            note "JSON syntax error in $FILE: $(printf '%s' "$ERR" | tail -n 1)"
+        fi
+        ;;
+esac
 
-# Process JSON files
-if [ "$EXT" = "json" ]; then
-    # Validate and format JSON
-    python3 -c "import json; json.load(open('$FILE'))" 2>/dev/null || {
-        echo "⚠️  JSON syntax error in $FILE"
-    }
+if [ -n "$FINDINGS" ]; then
+    printf '%s' "$FINDINGS" >&2
+    exit 2
 fi
-
-# Process TypeScript/JavaScript files
-if [ "$EXT" = "ts" ] || [ "$EXT" = "tsx" ] || [ "$EXT" = "js" ] || [ "$EXT" = "jsx" ]; then
-    # Run prettier if available
-    if command -v prettier &> /dev/null; then
-        prettier --write "$FILE" 2>/dev/null || true
-    fi
-fi
-
 exit 0

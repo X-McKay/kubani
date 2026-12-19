@@ -106,6 +106,7 @@ See [Cluster Stability Reference](../docs/infrastructure/cluster/cluster-stabili
 
 | Service | URL |
 |---------|-----|
+| AI gateway (models and MCP, keyed) | https://ai.almckay.io/v1 |
 | vLLM (LLM) | https://llm.almckay.io/v1 |
 | vLLM (Embeddings) | https://embeddings.almckay.io/v1 |
 | Qdrant | https://qdrant.almckay.io |
@@ -145,7 +146,8 @@ Create new plans in `ideas/` with `YYYY-MM-DD-<name>.md` format.
 
 ## Getting Help
 
-1. Check `.claude/rules/` for workflow rules (gitops, kubernetes, secrets, commits, agent-platform)
-2. Check `.claude/commands/` for runnable diagnostic commands
-3. Read [docs/infrastructure/README.md](../docs/infrastructure/README.md) for the runbook hub
-4. Read [docs/troubleshooting/](../docs/troubleshooting/) for known issues
+1. Check `.claude/rules/` for workflow rules (gitops, kubernetes, secrets, auth, commits, agent-platform)
+2. Check `.claude/skills/` for procedures (inference release, incident capture, host maintenance, gateway onboarding, Authentik apps)
+3. Check `.claude/commands/` for runnable diagnostic commands
+4. Read [docs/infrastructure/README.md](../docs/infrastructure/README.md) for the runbook hub
+5. Read [docs/troubleshooting/](../docs/troubleshooting/) for known issues
