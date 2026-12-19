@@ -16,15 +16,28 @@ the Codex skills documentation.
 | Frontmatter | `name` (1 to 64 characters, lowercase, digits and hyphens, equal to the directory name) and `description` (1 to 1024 characters, what and when) are required; `license`, `compatibility`, `metadata`, `allowed-tools` are optional; nothing else is in the specification | Keep to these six fields |
 | Size | `SKILL.md` under 500 lines and about 5,000 tokens; detail goes in referenced files, one level deep, each named with the condition for reading it | Long procedures split into `references/` |
 | Where Codex looks | `.agents/skills/` from the working directory up to the repository root; it follows symlinked skill folders | `.agents/` is ignored by git today |
-| Where Claude Code looks | `.claude/skills/<name>/`; an entry may be a symlink to a directory elsewhere. It does not read `.agents/skills/` | One tree, linked into the other |
+| Where Claude Code looks | `.claude/skills/<name>/`; an entry may be a symlink to a directory elsewhere. It does not read `.agents/skills/` | One tree, reached from `.claude/skills` by a link |
 | Listing | Codex lists skill names without descriptions by default; Claude Code lists descriptions within a budget | The name has to say the task |
 | Chaining | Neither specification nor tool defines one skill calling another | Chain by a written hand-off, section 4 |
 | Claude-only features | `context: fork`, inline shell (`!` commands), `${CLAUDE_SKILL_DIR}`, `disable-model-invocation` | Not used in shared skills, with one exception in section 8 |
 | Legacy commands | `.claude/commands/*.md` still load; the reference says to prefer skills | Convert the four that exist |
-| Shared instructions | Claude Code reads `AGENTS.md` only when no `CLAUDE.md` exists; the documented way to share is `@AGENTS.md` at the top of `CLAUDE.md` | Section 6 |
+| Shared instructions | Claude Code (2.1.277 and later) reads `AGENTS.md` itself when no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the working directory or above; `.claude/rules/` still loads beside it | `AGENTS.md` alone, no `CLAUDE.md` |
+| Codex instructions | `AGENTS.md` from the repository root down to the working directory, 32 KiB combined by default, no import syntax; it does not read `.claude/rules/` | What must bind both tools sits in `AGENTS.md` or a skill |
 
-Not documented, to check on rig0 before relying on it: a symlink of the whole
-`.claude/skills` directory (only per-skill links are documented).
+### Checked on rig0, 2026-12-19
+
+Claude Code 2.1.353, in a throwaway repository outside this one:
+
+| Layout | `AGENTS.md` read | `.claude/rules/` read | Skill in `.agents/skills/` listed |
+|---|---|---|---|
+| `AGENTS.md`, no `.claude/` | yes | n/a | **no** |
+| `AGENTS.md`, `.claude/skills/<name>` a symlink per skill | yes | n/a | yes |
+| `AGENTS.md`, `.claude/rules/`, `.claude/skills` one symlink to `../.agents/skills` | yes | yes | yes |
+
+The last row is the layout proposed here. The single directory symlink works
+but is not documented; the per-skill symlink is documented and is the
+fallback. Codex 0.162.1 on rig0 carries the `.agents/skills` path in its
+binary; no Codex session was run.
 
 ## 2. Inventory
 
@@ -93,8 +106,9 @@ place steps run.
    else calls.
 3. **One skill is one unit of work that ends in a check.** Not so narrow that
    a task needs three skills loaded, not so wide that it reads like a guide.
-4. **One tree for both tools.** `.agents/skills/` holds the files;
-   `.claude/skills/<name>` is a symlink to each.
+4. **One tree and one instruction file for both tools.** `.agents/skills/`
+   holds the skills and `.claude/skills` is one symlink to it. `AGENTS.md` is
+   the only instruction file; there is no `CLAUDE.md`.
 5. **The name says the task**, because Codex may list names alone.
 6. **Only what both tools support.** No forked contexts, no inline shell.
 
@@ -187,15 +201,25 @@ return of agent authority, which are a signed-in person's commands.
   the steps. `agent-operations.md` loses the most.
 
 **Instructions**
-- `AGENTS.md` becomes the shared instruction file: principles, layout,
-  commands, workflow, the task-to-skill table. `.claude/CLAUDE.md` becomes
-  `@../AGENTS.md` plus the few Claude-only lines.
+- `AGENTS.md` becomes the only instruction file: principles, layout,
+  commands, workflow, the invariants, the task-to-skill table.
+  `.claude/CLAUDE.md` is deleted. No `CLAUDE.local.md` may be added beside
+  it, because one stops Claude Code reading `AGENTS.md`.
+- The invariants left in `.claude/rules/` after the slimming above move into
+  `AGENTS.md` too, because Codex never reads the rules directory. Today the
+  rules, `CLAUDE.md` and `AGENTS.md` total 31.5 KB against Codex's 32 KiB
+  limit; with the procedures in skills the single file should be near 8 KB.
+  Domain detail that is not an invariant (the auth decision table, the agent
+  platform's settled decisions) goes to the matching skill's `references/`.
+- `.claude/` is then only what is specific to Claude Code: `settings.json`,
+  `hooks/`, the auto-mode file and the `skills` symlink.
 - `.gitignore` stops ignoring `.agents/skills/`.
 
 ## 7. Directory structure
 
 ```text
-AGENTS.md                          shared instructions, task -> entry skill table
+AGENTS.md                          the only instruction file: invariants, commands,
+                                   task -> entry skill table
 .agents/
 └── skills/
     ├── README.md                  conventions and the SKILL.md template
@@ -256,14 +280,11 @@ AGENTS.md                          shared instructions, task -> entry skill tabl
     └── postgres-restore/
         ├── SKILL.md
         └── references/stop-conditions.md
-.claude/
-├── CLAUDE.md                      @../AGENTS.md, then Claude-only notes
-├── rules/                         invariants only
+.claude/                           Claude Code only
 ├── hooks/
 ├── settings.json
-└── skills/
-    ├── gitops-change -> ../../.agents/skills/gitops-change
-    └── ...                        one symlink per skill
+├── automode.rig0.json
+└── skills -> ../.agents/skills    one symlink
 tests/
 └── test_skills.py
 ```
@@ -285,7 +306,8 @@ does for gateway keys (stage outside the tree, encrypt, shred).
   from nowhere, or a reference links onward to another reference;
 - a `just` recipe named in a skill does not exist;
 - a skill named under "Hand off" does not exist;
-- a skill has no `.claude/skills/` symlink, or the `AGENTS.md` table omits it.
+- `.claude/skills` does not resolve to `.agents/skills`, a `CLAUDE.md` exists
+  anywhere in the tree, `AGENTS.md` is over 24 KB, or its table omits a skill.
 
 `skills-ref validate` can run beside it in CI as the specification's own
 check.
@@ -299,11 +321,13 @@ specification.
 
 ## 9. Order of work
 
-1. **Foundation.** Move the five skills to `.agents/skills/` with symlinks,
-   stop ignoring the directory, write the template and `test_skills.py`,
-   make `AGENTS.md` the shared file, delete `infrastructure/sops/`.
+1. **Foundation.** Move the five skills to `.agents/skills/` and link
+   `.claude/skills` to it, stop ignoring the directory, write the template
+   and `test_skills.py`, move `CLAUDE.md` into `AGENTS.md` and delete it,
+   delete `infrastructure/sops/`.
 2. **Everyday.** Convert the four commands; write `gitops-change` and
-   `sops-secret`; slim the secrets and kubernetes rules.
+   `sops-secret`; move the procedures out of the rules, the invariants into
+   `AGENTS.md`, and delete `.claude/rules/`.
 3. **Agent platform.** The four agent skills; cut `agent-operations.md` down
    to explanation.
 4. **Services and inference.** `new-service`, `mcp-backend-register`; refit
@@ -315,8 +339,12 @@ Each step is one pull request and leaves the tests green.
 
 ## 10. Decisions for Al
 
-1. `.agents/skills/` as the home, with per-skill symlinks from
-   `.claude/skills/` (recommended), or the reverse.
+1. One directory symlink `.claude/skills -> ../.agents/skills`
+   (recommended; works on 2.1.353, undocumented) or one symlink per skill
+   (documented, 20 links kept in step by the test).
+1a. Folding the rules into `AGENTS.md` and deleting `.claude/rules/`
+   (recommended, so Codex is bound by the same invariants), or keeping
+   path-scoped rules that only Claude Code reads.
 2. Procedures move out of rules and guides into skills, one copy
    (recommended), or skills summarise and link to the guides.
 3. The catalogue of 20: anything to cut, merge or add.
