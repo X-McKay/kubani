@@ -59,15 +59,9 @@ KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/vllm -n vllm 
 (`just inference-restart main` / `just inference-restart fast` wraps this plus
 a real-completion check — see `justfile` under "Operations".)
 
-**Stall signature** (from the GB10 runbook — recognize before reaching for
-`rollout restart`): `/v1/models` answers normally, chat completions hang
-until client timeout, `/health` stays 200 the whole time, and
-`vllm:num_requests_running` in `/metrics` is stuck non-zero with generation
-throughput at 0 — the EngineCore is wedged in a CUDA kernel while the API
-server process (and therefore the liveness probe) is still alive. The fast
-model answering on the same GPU confirms only the main engine's CUDA context
-is wedged, not the whole GPU. Capture forensics before restarting: `just
-incident-capture main` (or `fast`).
+To recognise a wedged engine before restarting anything, and for every other
+diagnosis, follow `.agents/skills/troubleshoot/SKILL.md`. Capture forensics
+before a restart: `just incident-capture main` (or `fast`).
 
 ## Dangerous Operations
 
@@ -75,21 +69,6 @@ Avoid unless explicitly requested:
 - `kubectl delete namespace` — deletes all resources
 - `kubectl delete --all` — bulk deletion
 - Force deletion with `--force --grace-period=0`
-
-## Debugging
-
-For pod issues:
-```bash
-# Events for the namespace, newest last
-kubectl get events -n <namespace> --sort-by='.lastTimestamp'
-
-# Logs
-kubectl logs <pod> -n <namespace> --tail=50
-kubectl logs <pod> -n <namespace> --previous   # crashed container
-
-# Exec into pod
-kubectl exec -it <pod> -n <namespace> -- /bin/bash
-```
 
 ## Common Namespaces
 

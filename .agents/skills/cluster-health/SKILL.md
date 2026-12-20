@@ -98,8 +98,7 @@ from this skill, even to clear something that looks stale.
 
 - A vLLM engine that hangs or has crashed: `incident-capture`, before
   anything restarts it.
-- Any other failure: the area's playbook in
-  `.claude/commands/troubleshoot.md` and `docs/troubleshooting/`.
+- Any other failure: `troubleshoot`, with the failing lines of the report.
 - Nothing wrong: None, this is the end of the chain.
 
 ## Gotchas
