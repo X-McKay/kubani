@@ -136,6 +136,12 @@ the cluster.
   unlisting its file, deletes it from the cluster. For a claim that is the
   data. The few objects that must survive carry the annotation
   `kustomize.toolkit.fluxcd.io/prune: disabled`.
+- The preview compares git with the live cluster, so it also shows
+  differences that were there before the change. When a line is not yours,
+  run the same command on `main` to confirm, and report it instead of
+  folding a fix into this change. One standing case: the `database`
+  Namespace is declared in two Kustomizations, and each shows the other's
+  labels as drift.
 - Any commit to `main` re-reconciles every Kustomization, whatever it
   touched. A Kustomization that is briefly not ready after a merge is
   usually that, not the change.
