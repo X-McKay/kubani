@@ -15,7 +15,7 @@ Before the commit and push of any change, and whenever asked to run the
 preflight or the pre-push checks.
 
 This checks the change, not the cluster. For the state of the running
-cluster use `just validate-cluster`.
+cluster use `cluster-health`.
 
 ## Before you start
 
@@ -70,17 +70,17 @@ None. Nothing here changes the cluster, commits or pushes.
 
 ## Hand off
 
-None: this is the end of the chain. Commit and push when the operator has
-asked for that; once Flux has applied the change, `just flux-status` and
-`just validate-cluster` show whether it landed.
+Commit and push when the operator has asked for that. Once Flux has applied
+the change, `cluster-health` shows whether it landed; carry the pushed commit
+to it.
 
 ## Gotchas
 
 - `just preflight` is something else: the Ansible pre-provision play against
   the hosts. The recipe for this skill is `just pre-push-check`.
 - Git hooks are state of the clone, not of the repository. A fresh clone has
-  none until `just setup` runs, and then nothing on that machine is checked
-  automatically. Worktrees share the hooks of the clone they belong to.
+  none until `just setup` runs; until then, nothing on that machine is
+  checked automatically. Worktrees share the hooks of the clone they belong to.
 - `just check` looks only at changed and untracked files, so it has nothing
   to check once everything is committed. Run it before the commit, or use
   `just check-all` for the whole tree.
