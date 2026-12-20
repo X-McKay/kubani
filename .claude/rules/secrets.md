@@ -11,6 +11,7 @@ When working with secrets and encryption:
 - **ALWAYS** verify SOPS files contain `sops:` and `age:` metadata before committing
 - **NEVER** print a decrypted value, or redirect one into a file inside the repository
 - **ALWAYS** restart the consuming workload after a rotation: a value read as an env var does not reach a running pod
+- **ALWAYS** stop and tell the operator when a credential is found in plaintext in git, a log, a document or the conversation
 
 ## Age Key Management
 
@@ -73,11 +74,8 @@ Common secret locations:
 - `config/local.yaml` — Gitignored, but never commit credentials even here
 - `.env` files — Gitignored, credentials belong here for local dev only
 
-## If You Discover a Secret in Git
+## If a Secret Is Exposed
 
-1. **STOP** - Do not push if not already pushed
-2. Rotate the compromised secret immediately
-3. Use `git-filter-repo` to purge from history
-4. Force push the cleaned history
-5. Update the secret in the cluster
-6. Review and strengthen pre-commit hooks
+Stop, do not push, do not repeat the value, and tell the operator. Then
+follow `.agents/skills/secret-leak-response/SKILL.md`. Revoking or rotating
+the credential is the fix; cleaning the history is not.

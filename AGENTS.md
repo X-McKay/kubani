@@ -151,6 +151,7 @@ section names the skill that comes next.
 |---|---|
 | Change anything under `infrastructure/gitops/` | `gitops-change` |
 | Add, change, read or rotate a Secret | `sops-secret` |
+| A credential is found in plaintext, or may have leaked | `secret-leak-response` |
 | About to commit or push any change | `change-preflight` |
 | Check the running cluster, or whether a pushed change landed | `cluster-health` |
 | Something is failing and the cause is not known | `troubleshoot` |

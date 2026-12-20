@@ -224,7 +224,9 @@ Regular credential rotation is a security best practice. This section covers pro
 - Annually for age encryption keys
 
 **Immediate Rotation Required**:
-- Suspected credential compromise
+- Suspected credential compromise. Follow
+  `.agents/skills/secret-leak-response/SKILL.md`: it says what to stop, who
+  revokes what first, and what is cleaned up afterwards.
 - Employee/contractor offboarding
 - Security incident or breach
 - Compliance requirements
@@ -713,8 +715,8 @@ Follow these best practices to maintain secure secrets management.
 
 4. **Scan for leaked secrets**
    ```bash
-   # Use tools like gitleaks or trufflehog
-   gitleaks detect --source . --verbose
+   # Whole history. --redact keeps the values out of the output.
+   gitleaks git --redact -v
    ```
 
 ### Kubernetes Security

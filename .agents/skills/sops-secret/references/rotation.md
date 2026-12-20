@@ -81,7 +81,7 @@ the pull request what will be briefly unavailable, and for a shared store
 
 ## After an exposure
 
-Rotate at once; do not wait for the history to be cleaned. An exposed value
+Rotate at once; do not wait for anything to be cleaned up. An exposed value
 stays exposed in every clone, so the rotation is what ends the risk. The
-history purge and the review of how it got there follow "If You Discover a
-Secret in Git" in `.claude/rules/secrets.md`.
+secret-leak-response skill decides who does what first, what is cleaned up
+afterwards, and how the gap that let it through is closed.

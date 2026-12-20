@@ -318,12 +318,15 @@ The section and hand-off checks skip the five skills written before the
 template, named in `NOT_YET_ON_TEMPLATE` in the test. Each refit removes its
 name.
 
-One exception to "six fields only" needs a decision: the two operator-led
-skills (`secret-leak-response`, `host-provision`) should not be started by a
-model on its own. Codex has `agents/openai.yaml` with
-`allow_implicit_invocation: false` for that; Claude Code needs
+One exception to "six fields only" needs a decision: an operator-led skill
+that a model should not start on its own. Codex has `agents/openai.yaml`
+with `allow_implicit_invocation: false` for that; Claude Code needs
 `disable-model-invocation: true` in the frontmatter, which is outside the
-specification.
+specification. The decision now concerns `host-provision` only.
+`secret-leak-response` was built without the exception: an agent is often
+the one that finds the value, and hiding the skill from it would hide the
+instruction to stop and report. The skill's own steps say which are the
+operator's.
 
 ## 9. Order of work
 

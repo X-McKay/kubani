@@ -22,9 +22,9 @@ Something else applies when:
 
 - It is an API key for the AI gateway: `gateway-onboard`, where
   `just gateway-key <name>` generates and encrypts it.
-- A credential is found in plaintext in git, a log or a document: stop and
-  follow "If You Discover a Secret in Git" in `.claude/rules/secrets.md`.
-  The operator leads that.
+- A credential is found in plaintext in git, a log, a document or the
+  conversation: stop and follow `secret-leak-response`. The operator leads
+  that, and it comes back here for the rotation.
 - It concerns the age key itself (generate, rotate, back up, install in the
   cluster): the operator's, from "Rotating Age Encryption Keys" in
   `docs/infrastructure/configuration/secrets.md`.
