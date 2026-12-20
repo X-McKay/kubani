@@ -34,7 +34,7 @@ truth and this file should be updated to match.
   same rule as every other credential (`.claude/rules/secrets.md`). A key
   that only ever needs to exist inside the cluster still goes through SOPS;
   "it's just for one agent" is not an exception.
-- **Rotation follows `.claude/rules/secrets.md` step 6**: after rotating a
+- **Rotation follows `.agents/skills/sops-secret/references/rotation.md`**: after rotating a
   gateway key or an OIDC client secret, restart the consuming workload.
   Env vars sourced from `secretKeyRef` do not hot-reload — Flux updating the
   Secret alone leaves the old value live in the running pod.

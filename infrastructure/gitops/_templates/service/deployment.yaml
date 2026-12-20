@@ -8,8 +8,8 @@ metadata:
   annotations:
     # Restarts the pod when a referenced ConfigMap/Secret changes. Without
     # this, `secretKeyRef`/`configMapRef` env vars silently keep the old
-    # value until something else bounces the pod (see the secrets rule's
-    # rotation step 6).
+    # value until something else bounces the pod (see
+    # .agents/skills/sops-secret/references/rotation.md).
     reloader.stakater.com/auto: "true"
 spec:
   # One replica by default: most services here are singletons behind a

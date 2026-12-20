@@ -134,9 +134,8 @@ and `infrastructure/gitops/infrastructure/registry/ingress.yaml`.
   line to add. One key per agent or workstream — never a shared key.
 - **OIDC client secrets** (Grafana, Temporal): rotate in Authentik's admin
   UI, update the corresponding `.enc.yaml` secret (see
-  `docs/infrastructure/configuration/secrets.md` and
-  `.claude/rules/secrets.md`), commit, and reconcile.
-- **Every rotation ends with step 6 of the secrets rule**: restart the
+  `.agents/skills/sops-secret/SKILL.md`), commit, and reconcile.
+- **Every rotation ends with a restart** (`.agents/skills/sops-secret/references/rotation.md`): restart the
   consuming workload. Environment variables sourced from `secretKeyRef` do
   not hot-reload — Flux updating the `Secret` alone leaves the old value
   live in the running pod until it restarts.

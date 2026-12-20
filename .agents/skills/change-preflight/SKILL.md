@@ -50,7 +50,7 @@ When a gate fails, fix the cause and start again from step 1:
 | Failure | Fix |
 |---|---|
 | A hook is `MISSING` | `uv run pre-commit install`; it installs both hooks |
-| Secrets | Stop. Do not commit. Follow `.claude/rules/secrets.md` |
+| Secrets | Stop. Do not commit. Encrypt the file with `sops-secret`. If the value was ever committed, follow "If You Discover a Secret in Git" in `.claude/rules/secrets.md` |
 | Manifests | The output names the root and the kustomize error; fix the manifest |
 | MCP registry not current | `just mcp render --write`, and commit what it writes |
 | Registry feed not current | `just registry-feed render --write`, and commit what it writes |

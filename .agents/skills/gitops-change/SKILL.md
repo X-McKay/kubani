@@ -21,8 +21,8 @@ here for the pull request:
 - Authentik in front of a service: `authentik-app`.
 - A new service: `just new-service <name> <namespace>` writes the skeleton;
   then follow this skill.
-- A Secret: follow `.claude/rules/secrets.md` for the encrypted file; this
-  skill carries it to the cluster.
+- A Secret or a credential rotation: `sops-secret` for the encrypted file;
+  this skill carries it to the cluster.
 
 ## Before you start
 
