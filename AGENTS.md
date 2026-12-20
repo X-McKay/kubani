@@ -149,6 +149,7 @@ section names the skill that comes next.
 
 | Task | Start with |
 |---|---|
+| Change anything under `infrastructure/gitops/` | `gitops-change` |
 | About to commit or push any change | `change-preflight` |
 | Check the running cluster, or whether a pushed change landed | `cluster-health` |
 | Something is failing and the cause is not known | `troubleshoot` |

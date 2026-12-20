@@ -50,7 +50,7 @@ shows sparky's memory against its ceiling.
 |---|---|---|
 | Completions hang, health checks pass | The engine core is wedged in a CUDA kernel | Capture, then restart; `docs/troubleshooting/vllm-main-engine-hang-gb10.md` |
 | The first request after a quiet period is slow, later ones are normal | The broker put the engine to sleep and it is waking | Nothing. It is the design; `infrastructure/gitops/apps/vllm/broker-config.yaml` holds the settings |
-| Engine pod crashes on import, for example `torchvision::nms does not exist` | The image's CUDA variant does not match the node | `just inference-preflight <image>` before any tag reaches a manifest; `.claude/rules/gitops.md`, "Image tag rule" |
+| Engine pod crashes on import, for example `torchvision::nms does not exist` | The image's CUDA variant does not match the node | `just inference-preflight <image>` before any tag reaches a manifest; `.agents/skills/gitops-change/references/image-tags.md` |
 | Engine exits on an unknown flag | The flag is not in this build, whatever the upstream documentation says | The same preflight, with `--flag` |
 | Engine starts and cannot load the model | The model volume is empty or the path is wrong | The storage reference; the model's release manifest under `infrastructure/registry/models/` |
 | CUDA out of memory at start | The engines' memory shares together exceed the GPU | The engine flags in git; this is a serving change and follows the inference-release skill |

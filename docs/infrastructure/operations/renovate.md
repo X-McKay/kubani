@@ -45,7 +45,7 @@ compatibility value" — so Renovate still proposes `v0.30.0-aarch64` →
 ## Digest pinning is off
 
 `"pinDigests": false` — this repo pins images by CI sha tag or a specific
-version tag (see `.claude/rules/gitops.md`'s image tag rule and the
+version tag (see `.agents/skills/gitops-change/references/image-tags.md` and the
 service skeleton's `deployment.yaml` comment), not by digest. Renovate's
 digest-pinning preset is not part of `config:recommended` by default, and
 this file makes the choice explicit so a future edit does not silently
@@ -73,4 +73,4 @@ auto-merge it.
 
 - [Inference release process](../inference/release-process.md) — preflight before a vLLM image PR merges
 - [Maintenance calendar](maintenance-calendar.md)
-- `.claude/rules/gitops.md` — the image tag rule this config enforces
+- `.agents/skills/gitops-change/references/image-tags.md` — the image tag rule this config enforces

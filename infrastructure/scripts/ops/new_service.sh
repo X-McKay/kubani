@@ -2,7 +2,7 @@
 # Scaffold a new service from the deployment skeleton, so it starts with
 # requests/limits, a PSA-restricted securityContext, a NetworkPolicy pair, a
 # topology nodeSelector, and a PDB instead of arriving without them (see
-# .claude/rules/gitops.md "Manifest Standards").
+# .agents/skills/gitops-change/references/manifest-standards.md).
 #
 #   new_service.sh <name> <namespace>
 #
@@ -42,7 +42,7 @@ done
 
 echo "scaffolded $TARGET_DIR"
 echo
-echo "Checklist before this PR merges (.claude/rules/gitops.md):"
+echo "Checklist before this PR merges (.agents/skills/gitops-change/SKILL.md):"
 echo "  [ ] Add '- $NAME' to infrastructure/gitops/apps/kustomization.yaml"
 echo "  [ ] Add the netpol file's cross-namespace allow rules to infrastructure/networking/ if this service is reached from another namespace"
 echo "  [ ] Add a capacity ledger line to docs/infrastructure/cluster/capacity.md"

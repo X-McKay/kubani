@@ -297,7 +297,7 @@ alerts:
     ./infrastructure/scripts/ops/alerts.sh
 
 # Substitutes SERVICE_NAME and SERVICE_NAMESPACE, then prints the pre-merge
-# checklist (.claude/rules/gitops.md).
+# checklist (.agents/skills/gitops-change/SKILL.md).
 # Scaffold a new service from infrastructure/gitops/_templates/service/ into infrastructure/gitops/apps/<name>/.
 new-service name namespace:
     ./infrastructure/scripts/ops/new_service.sh {{name}} {{namespace}}

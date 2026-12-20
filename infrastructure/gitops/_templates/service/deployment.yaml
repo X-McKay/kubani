@@ -48,7 +48,7 @@ spec:
       containers:
         - name: SERVICE_NAME
           # Pin by digest or CI sha tag — never a mutable tag like `latest`
-          # or a bare `vX.Y`. See rules/gitops.md's image tag rule.
+          # or a bare `vX.Y`. See .agents/skills/gitops-change/references/image-tags.md.
           image: registry.almckay.io/SERVICE_NAME:REPLACE_ME
           ports:
             - containerPort: 8080

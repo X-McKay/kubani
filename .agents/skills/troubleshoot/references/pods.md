@@ -31,7 +31,7 @@ in a crash loop.
 | `Unknown`, `ContainerStatusUnknown` | The record of a pod whose node went away. The Deployment has already replaced it | The Deployment's ready count |
 | `UnexpectedAdmissionError` | The kubelet refused the pod at start, typically a GPU pod admitted before the device plugin was ready after a node restart. The Deployment retried | The Deployment's ready count |
 | Running but not Ready | The readiness probe fails: still starting, or a dependency is down | `describe pod` for the probe failure |
-| An image that starts on one node and not on sparky | Wrong architecture or CUDA variant for the GB10 | `just inference-preflight <image>`; `.claude/rules/gitops.md`, "Image tag rule" |
+| An image that starts on one node and not on sparky | Wrong architecture or CUDA variant for the GB10 | `just inference-preflight <image>`; `.agents/skills/gitops-change/references/image-tags.md` |
 
 ## Fix routes
 
