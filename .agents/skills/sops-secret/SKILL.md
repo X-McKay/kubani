@@ -182,9 +182,9 @@ so check the file with the commands above.
 - The Flux Kustomizations `agent-platform-policies`, `tetragon-policies`
   and `flux-system` do not decrypt. Do not put a `.enc.yaml` under their
   paths.
-- Files here use `stringData`. The cluster shows the same keys under `data`,
-  base64-encoded.
-- `just gateway-key` and the two minting scripts look for `age.key` in the
-  checkout they run from, so they run from the main checkout.
+- All files here but one use `stringData`. The cluster shows the same keys
+  under `data`, base64-encoded.
+- `just gateway-key` looks for `age.key` in the checkout it runs from, so it
+  runs from the main checkout, not a worktree.
 - Do not redirect decrypted output into a file inside the repository, and
   do not leave a staged file behind in a temporary directory.
