@@ -76,9 +76,9 @@ EOF
       kubectl rollout status deployment/vllm-fast -n vllm --timeout=15m
       kubectl rollout status deployment/vllm -n vllm --timeout=15m
       echo
-      echo "Verify each with a real completion:"
-      echo "  just inference-restart fast --no-capture   # or a plain completion check"
-      echo "  just inference-restart main --no-capture"
+      echo "Verify each with a real completion, fast first. The commands are in"
+      echo "the Verify section of .agents/skills/host-maintenance/SKILL.md."
+      echo "(just inference-restart is not a check: it restarts the engine.)"
     fi
 
     cat <<EOF
