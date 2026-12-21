@@ -303,6 +303,14 @@ node-maintenance host mode:
 gateway-key name:
     ./infrastructure/scripts/ops/gateway_key.sh {{name}}
 
+# Edits infrastructure/gitops/apps/postgres-backup/restore-verification.yaml
+# and nothing else: the verifier Job runs once, and Flux creates a new one only
+# when its script's digest changes. The drill runs after the change is merged.
+# See .agents/skills/postgres-restore/SKILL.md.
+# Stage a PostgreSQL restore drill: date the verifier script and rename its ConfigMap and Job to the new digest.
+restore-drill-stage *ARGS:
+    uv run python infrastructure/scripts/ops/restore_drill.py {{ARGS}}
+
 # Read-only: each mounted blueprint with its status and last apply time, each
 # application with its provider, and the providers the embedded outpost serves.
 # What Authentik holds, for checking a blueprint change after Flux has applied it.
