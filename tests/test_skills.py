@@ -209,3 +209,22 @@ def test_named_just_recipes_exist(skill: Path):
                 if name not in recipes:
                     unknown.append(f"{md.relative_to(skill)}: just {name}")
     assert not unknown, unknown
+
+
+def test_gitops_change_names_every_directory_the_databases_root_imports():
+    """A directory imported by a root belongs to that root, wherever it sits."""
+    root = ROOT / "infrastructure/gitops/apps/databases/kustomization.yaml"
+    imported = [
+        Path(entry).name
+        for entry in yaml.safe_load(root.read_text())["resources"]
+        if entry.startswith("../")
+    ]
+    assert imported, "the databases root imports nothing; the skill's table is out of date"
+    table = (SKILLS / "gitops-change/SKILL.md").read_text()
+    row = next(
+        line
+        for line in table.splitlines()
+        if [cell.strip() for cell in line.split("|")][2:3] == ["`databases`"]
+    )
+    for name in imported:
+        assert f"`{name}/`" in row, f"{name}/ is applied by `databases` and the table does not say so"

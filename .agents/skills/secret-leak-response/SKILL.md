@@ -47,18 +47,33 @@ Something else applies when:
 2. **Find how far it reached.** None of these print the value:
 
    ```bash
-   git log --all --oneline -- <path>          # commits that hold the file
-   git branch -r --contains <commit>          # no output: it was never pushed
+   git log --all --oneline -- <path>                           # commits that hold the file
+   gh api "repos/{owner}/{repo}/commits/<commit>" --jq .sha    # does GitHub have the commit?
    gh pr list --state all --search <commit> --json number,state,title
    gh repo view --json visibility --jq .visibility
-   git grep -n '<secret name>' infrastructure/gitops    # what uses it
+   git grep -n '<secret name>' infrastructure/gitops           # what uses it
    ```
+
+   The second command decides whether a commit was pushed. Run it for each
+   commit the first one lists.
+
+   | It prints | Meaning |
+   |---|---|
+   | The commit's id | GitHub has it. It was pushed, and deleting its branch since has not removed it |
+   | `No commit found for SHA` | GitHub does not have it |
+   | Anything else (no network, not signed in) | Not known. Treat it as pushed |
+
+   Do not use `git branch -r --contains` for this. It reads this clone's
+   record of the remote's branches, and prints nothing for a commit whose
+   branch was merged and deleted, which GitHub still serves to anyone who
+   has the id.
 
    | Where it was | Who could read it | Rotate |
    |---|---|---|
-   | The working tree, or a commit that was never pushed | This machine | The operator decides |
+   | The working tree, or a commit made in this checkout that GitHub does not have | This machine | The operator decides |
    | The conversation or a command's output | The session transcript on this machine and the service that runs the model | The operator decides |
-   | A pushed branch, pull request, issue, comment or Actions log | Anyone. The repository is public | Yes, now |
+   | A commit GitHub has, on a branch or not, or a pull request, issue, comment or Actions log | Anyone. The repository is public | Yes, now |
+   | A commit whose history is not known: made elsewhere, or old enough that GitHub may have discarded it | Assume anyone | Yes, now |
    | A pod log | Anyone who can query Loki, for seven days | Yes, unless the token has already expired |
 
    Treat the value as the live one unless the operator knows otherwise.
@@ -85,15 +100,16 @@ Something else applies when:
    Write the commit and the pull request without the value and without
    quoting the line.
 
-   If the value is only in your newest commit and step 2 showed it was never
-   pushed, undo that commit instead and commit again without the file:
+   If the value is only in your newest commit, you made that commit in this
+   checkout, and step 2 printed `No commit found for SHA` for it, undo the
+   commit instead and commit again without the file:
 
    ```bash
    git reset --soft HEAD~1
    git restore --staged <path>
    ```
 
-   An older unpushed commit is the operator's to rewrite.
+   An older commit that GitHub does not have is the operator's to rewrite.
 
 5. **Clean up what else holds it.** All of these are the operator's:
 
@@ -120,7 +136,7 @@ Something else applies when:
    | Committed with `--no-verify` | Nothing records it; ask whoever made the commit | Do not bypass; a failing hook is fixed, not skipped |
    | Not a `kind: Secret` under `infrastructure/gitops/` (a document, a script, an env file) | Only gitleaks and detect-secrets look there, by pattern, on staged changes | A pattern in `.gitleaks.toml`, or move the value into a Secret |
    | The path or line is exempt | `.gitleaks.toml`, `.gitleaksignore`, `.secrets.baseline`, a `pragma: allowlist secret` comment, anything under `tests/` | Remove the exemption |
-   | A command printed it | No scanner sees command output | Use the comparison in the `sops-secret` read-a-value reference |
+   | A command printed it | No scanner sees command output | Use `just secret-value`, which compares and copies without printing |
 
    Add a test or a hook that fails on a made-up value in the same place, and
    take the change through `change-preflight`.

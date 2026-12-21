@@ -53,11 +53,18 @@ in its own way. Start at step 4, on a branch from an up-to-date `main`.
    | `infrastructure/gitops/infrastructure/` (all but the two below) | `infrastructure` | nothing |
    | `infrastructure/gitops/infrastructure/kyverno/policies/` | `agent-platform-policies` | `infrastructure` |
    | `infrastructure/gitops/infrastructure/tetragon/policies/` | `tetragon-policies` | `infrastructure` |
-   | `infrastructure/gitops/apps/` (all but the three below) | `apps` | `databases` |
-   | `infrastructure/gitops/apps/databases/` | `databases` | `infrastructure` |
+   | `infrastructure/gitops/apps/` (all but the rows below) | `apps` | `databases` |
+   | `infrastructure/gitops/apps/databases/`, and the five directories it imports: `postgresql/`, `postgres-backup/`, `redis/`, `authentik-upgrade-rehearsal/`, `authentik-live-upgrade/` | `databases` | `infrastructure` |
    | `infrastructure/gitops/apps/keycloak/` | `keycloak` | `apps` |
    | `infrastructure/gitops/apps/agent-platform/workloads/` | `agent-platform-workloads` | `apps`, `keycloak` |
    | `infrastructure/gitops/flux-system/` | `flux-system` | nothing |
+
+   The Kustomization's path is the directory in the left column that
+   carries its name, whichever directory was edited: a change under
+   `infrastructure/gitops/apps/postgresql/` is previewed with the path
+   `./infrastructure/gitops/apps/databases`. A directory under `apps/` that
+   neither `kustomization.yaml` lists is applied by nothing; `starbase2/`
+   is paused that way.
 
 2. **Make the edit.** Match the file's existing style and change only what
    the task needs.
@@ -154,7 +161,9 @@ the cluster.
 - The databases, keycloak and agent-platform workloads directories sit
   under `infrastructure/gitops/apps/` and are their own Kustomizations.
   They are not listed in `infrastructure/gitops/apps/kustomization.yaml`
-  and must not be added to it.
+  and must not be added to it. Neither are the five directories the
+  databases one imports. Previewing one of those under `apps` shows no
+  change, which reads as a change that does nothing.
 - Do not test with `kubectl apply -k` against the cluster. It bypasses the
   review, and whatever it creates lives outside git until someone finds it.
 - A value read from a Secret or ConfigMap as an env var does not reach a

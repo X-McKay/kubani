@@ -123,3 +123,25 @@ def test_an_existing_directory_and_a_bad_name_are_refused(scaffold):
     assert again.returncode == 1
     assert "refusing to overwrite" in again.stderr
     assert scaffold("Web_Api", "platform").returncode == 2
+
+
+def test_the_skills_placeholder_check_sees_files_git_does_not_track_yet(scaffold):
+    """Step 9 of the skill runs before anything is staged."""
+    skill = (ROOT / ".agents/skills/new-service/SKILL.md").read_text()
+    command = next(
+        line.strip() for line in skill.splitlines() if "git grep" in line and "REPLACE_ME" in line
+    )
+    tree = scaffold.apps.parents[2]
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    assert scaffold("web-api", "platform").returncode == 0
+
+    found = subprocess.run(
+        command.replace("<name>", "web-api"),
+        shell=True,
+        cwd=tree,
+        capture_output=True,
+        text=True,
+    )
+
+    assert found.returncode == 0, found.stderr
+    assert "deployment.yaml" in found.stdout and "REPLACE_ME" in found.stdout

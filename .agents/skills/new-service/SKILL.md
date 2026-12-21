@@ -86,10 +86,11 @@ Something else applies when:
 8. Add the workload's line to `docs/infrastructure/cluster/capacity.md`:
    requests, limits and node.
 
-9. Confirm no placeholder is left. This prints nothing:
+9. Confirm no placeholder is left. This prints nothing. The new files are
+   not tracked yet, and `--untracked` is what makes git search them:
 
    ```bash
-   git grep -n -e REPLACE_ME -e SERVICE_ -- infrastructure/gitops/apps/<name> ':!*.md'
+   git grep --untracked -n -e REPLACE_ME -e SERVICE_ -- infrastructure/gitops/apps/<name> ':!*.md'
    ```
 
 10. Follow `gitops-change` from its preview step. The owning Flux
