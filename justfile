@@ -5,6 +5,16 @@ set positional-arguments
 inventory_file := "infrastructure/ansible/inventory/hosts.yml"
 ansible_dir := "infrastructure/ansible"
 
+# .mise.toml sets these three, but only in a shell where mise is active and has
+# been told to trust this checkout; a new worktree and most agent shells are
+# neither. Without them uv builds the environment on the newest Python it
+# finds, where ansible-lint refuses ansible-core 2.18, and the playbooks cannot
+# find their roles and collections. infrastructure/ansible/ansible.cfg is not
+# read: the recipes run from the repository root.
+export UV_PYTHON := env_var_or_default("UV_PYTHON", "3.12")
+export ANSIBLE_ROLES_PATH := env_var_or_default("ANSIBLE_ROLES_PATH", "infrastructure/ansible/roles")
+export ANSIBLE_COLLECTIONS_PATH := env_var_or_default("ANSIBLE_COLLECTIONS_PATH", ".ansible/collections:" + env_var("HOME") + "/.ansible/collections:/usr/share/ansible/collections")
+
 default:
     @just --list --unsorted
 
@@ -49,8 +59,10 @@ upgrade-flux-cli:
 upgrade-flux-controllers:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/bootstrap_flux.yml -e gitops_allow_flux_upgrade=true
 
-provision-host host:
-    uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --limit {{host}}
+# ARGS go to ansible-playbook: `just provision-host strix --check --diff` is a
+# dry run of one host; the control plane's approval flags are passed with -e.
+provision-host host *ARGS:
+    uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --limit {{host}} {{ARGS}}
 
 add-node host:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/add_node.yml --limit {{host}}
@@ -153,19 +165,16 @@ validate-network:
     ./infrastructure/scripts/validate-cluster-network.sh
 
 # NOT provision_cluster.yml: its prerequisites include_role is tagged `prerequisites`
-# and include_role is dynamic, so --tags firewall never reaches firewall.yml; and its
-# worker play asserts on k3s_node_token (tags: always), which only exists after the
-# control-plane play, so any --limit <worker> run fails first. A full provisioning run
-# could also restart K3s, and rig0 is the operator's workstation. ARGS is variadic so
-# `just firewall-apply rig0 --check --diff` works.
+# and include_role is dynamic, so --tags firewall never reaches firewall.yml. A
+# provisioning run can also restart K3s, and rig0 is the operator's workstation.
+# ARGS is variadic so `just firewall-apply rig0 --check --diff` works.
 # Apply only the firewall tasks, via a dedicated playbook.
 firewall-apply host *ARGS:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/firewall.yml --limit {{host}} {{ARGS}}
 
 # Dry-run provisioning across all nodes. Reports configuration drift and proves
-# the provisioning path still works. Changes nothing.
-# No --limit: the control-plane play publishes k3s_node_token via add_host, and
-# limiting to a worker skips that play, so the worker-play assert fails.
+# the provisioning path still works. Changes nothing on a host.
+# For one host: `just provision-host <host> --check --diff`.
 provision-check:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --check --diff
 
@@ -194,8 +203,10 @@ cluster-identity:
 # a scheduled job. Adding it later is a one-word change with no workflow edit.
 audit: cluster-identity validate validate-network live-service-probes
 
-lint:
-    uv run ansible-lint infrastructure/ansible
+# ARGS go to ansible-lint. The pre-commit hook calls this recipe, so it lints
+# with the same Python and roles path as a run by hand.
+lint *ARGS:
+    uv run ansible-lint infrastructure/ansible {{ARGS}}
 
 check:
     @mapfile -d '' -t files < <( \

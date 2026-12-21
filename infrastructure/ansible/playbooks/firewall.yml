@@ -3,9 +3,8 @@
 #
 # provision_cluster.yml cannot serve this purpose. Its prerequisites include_role
 # is tagged `prerequisites`, and include_role is dynamic, so `--tags firewall`
-# never selects it. Its worker play also asserts on k3s_node_token with
-# `tags: always`, and that variable only exists after the control-plane play has
-# run — so any `--limit <worker>` invocation fails before reaching a firewall task.
+# never selects it. A provisioning run limited to one host does work, but it
+# runs every role and can restart K3s on that host.
 #
 # `tasks_from` loads the role's defaults/ and vars/, so k8s_pod_cidr and
 # firewall_backend resolve exactly as they do during full provisioning.
