@@ -155,6 +155,7 @@ section names the skill that comes next.
 | About to commit or push any change | `change-preflight` |
 | Check the running cluster, or whether a pushed change landed | `cluster-health` |
 | Something is failing and the cause is not known | `troubleshoot` |
+| Add a new agent to the agent platform | `agent-onboard` |
 | Change how a model is served, or measure whether inference got slower | `inference-release` |
 | A vLLM engine has stalled or crashed and is about to be restarted | `incident-capture` |
 | An OS, driver or kernel update on a node that serves vLLM | `host-maintenance` |

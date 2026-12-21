@@ -32,6 +32,7 @@ them as next. The user picks the next item.
   change `just agent sync`, a source tag, `just agent stage`, a PR, Flux,
   `just agent approve`, a separate PR. See
   [agent operations](../../docs/infrastructure/configuration/agent-operations.md).
+  Registering a new agent follows `.agents/skills/agent-onboard/SKILL.md`.
 - A tenant's signer pin is derived from the sync headers of its committed
   Agents (one branch per source repository, bound to its own agents) and
   `check-sync` fails when either copy drifts; never hand-edit it. Every

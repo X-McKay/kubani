@@ -1,7 +1,10 @@
 # Agent onboarding preflight
 
 Run one agent against an explicit trusted source checkout and the current Kubani
-candidate before requesting a prospective release tag:
+candidate before requesting a prospective release tag. The candidate is the
+Agent in this repository's working tree, so a new agent is registered first
+(`.agents/skills/agent-onboard/SKILL.md`); before that the `agent_semantics`
+check fails.
 
 Prerequisite: the source checkout needs its own environment. Create it once, and
 again after its `uv.lock` changes:

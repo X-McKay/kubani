@@ -52,10 +52,12 @@ variable. The checkout's `origin` must be the repository the agent comes from
 Start with the agent's source merged in the agent repository, and its
 repository holding the registry credential secrets and the `RELEASE_RUNNER`
 variable ([Registering a repository](#registering-a-repository); the first
-agent of a repository only, and the operator's human step).
+agent of a repository only, and the operator's human step). Steps 1 and 2
+are the skill `.agents/skills/agent-onboard/SKILL.md`, which holds their
+checks, refusals and the fixture label.
 
-1. Operator: `just agent-preflight my-agent --source ~/git/my-agent --tag my-agent/v0.1.0`. Offline; it checks the source against this repository before the tag exists ([agent onboarding preflight](agent-onboarding-preflight.md)).
-2. Operator: `just agent register tenant-test OWNER/REPO my-agent --source ~/git/my-agent`. It writes the agent's directory, the tenant's signer pin and the registry feed, and prints the files it wrote under `files`. **Pull request 1**: commit those files and merge; Flux applies the Agent.
+1. Operator: `just agent register tenant-test OWNER/REPO my-agent --source ~/git/my-agent`. It writes the agent's directory, the tenant's signer pin and the registry feed, and prints the files it wrote under `files`.
+2. Operator: `just agent-preflight my-agent --source ~/git/my-agent --tag my-agent/v0.1.0`. Offline; it checks the source against the copy step 1 wrote, before the tag exists ([agent onboarding preflight](agent-onboarding-preflight.md)). **Pull request 1**: commit the files and merge; Flux applies the Agent.
 3. Operator, in the agent repository: push the release tag `my-agent/v0.1.0` on the merged commit. The repository's own `release.yml` builds, signs and publishes the release.
 4. Operator: `just agent stage my-agent my-agent/v0.1.0 --source ~/git/my-agent`. **Pull request 2**: commit the new `agentrelease-v0.1.0.yaml` and the kustomization entry, unapproved, and merge; Flux applies it.
 5. Operator: `just agent approve <release> --ticket <URL or id>`, where `<release>` is the `release` name `stage` printed. The ticket is optional and recorded with the approval. It refuses until the controller has verified the staged release; retry after Flux has applied it. **Pull request 3**: commit the changed `approval` block, separately from pull request 2, and merge.
@@ -1066,7 +1068,9 @@ resources:
 
 A new agent is meant for use unless the change that registers it adds this
 block and adds its name to `FIXTURES` in `tests/test_agent_ops.py`, which holds
-the whole list. Only Agents are labelled; AgentReleases are left as they are.
+the whole list. The test below that list names the agents meant for use, so
+registering one of those adds its name there instead; the test fails until
+one of the two lists holds every agent. Only Agents are labelled; AgentReleases are left as they are.
 The label says what an agent is for and isolates nothing: fixtures and agents
 meant for use still share the tenant's signer pin, runner and policies.
 
