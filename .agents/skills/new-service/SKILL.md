@@ -20,8 +20,7 @@ Something else applies when:
 - The service exists and is being changed: `gitops-change`.
 - It is installed from a Helm chart: `gitops-change`, with its manifest
   standards reference. The skeleton is for plain manifests.
-- It is a model, an MCP backend or an API key behind the AI gateway:
-  `gateway-onboard`.
+- It is a model behind the AI gateway: `gateway-onboard`.
 - It is an agent on the agent platform: `agent-onboard`.
 - The image does not exist yet. Building and pushing it belongs to the
   workstream that owns the code; this repository deploys an image by digest.
@@ -77,9 +76,9 @@ Something else applies when:
 5. Put configuration in a ConfigMap and credentials in an encrypted Secret,
    which is `sops-secret`.
 
-6. Fill in `auth.md` with the chosen row, then follow `authentik-app` or
-   `gateway-onboard` for that row. Add the hostname's row to the auth
-   inventory in `docs/infrastructure/configuration/authentik-app-access.md`.
+6. Fill in `auth.md` with the chosen row, and for a browser sign-in follow
+   `authentik-app`. Add the hostname's row to the auth inventory in
+   `docs/infrastructure/configuration/authentik-app-access.md`.
 
 7. List the directory in `infrastructure/gitops/apps/kustomization.yaml`.
 
@@ -134,8 +133,7 @@ KUBECONFIG=/home/al/.kube/config kubectl get endpoints,ingress,certificate -n <n
 ## Hand off
 
 - For credentials: `sops-secret`.
-- For the auth row: `authentik-app` for a browser sign-in, `gateway-onboard`
-  for a key behind the AI gateway.
+- For the auth row: `authentik-app` for a browser sign-in.
 - With the manifests ready: `gitops-change`, from its preview step.
 - After the merge: `cluster-health`. If the pod or the route fails:
   `troubleshoot`.

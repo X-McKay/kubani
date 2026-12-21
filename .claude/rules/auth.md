@@ -49,6 +49,6 @@ truth and this file should be updated to match.
   `AGENTS.md` invariants); it is not a substitute for per-surface
   auth, but it is what keeps a misconfigured or not-yet-authenticated
   service from being internet-reachable in the meantime.
-- Adding a model, MCP backend, or agent identity behind the gateway: follow
+- Putting a model behind the gateway: follow
   `.agents/skills/gateway-onboard/SKILL.md`. Adding or changing an Authentik
   application: follow `.agents/skills/authentik-app/SKILL.md`.

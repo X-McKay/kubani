@@ -18,8 +18,8 @@ entries, a check before the merge, and a look at Authentik after it.
 
 Something else applies when:
 
-- The client is an agent or a service calling the model or MCP gateway:
-  `gateway-onboard`.
+- The client is an agent or a service calling a model through the AI
+  gateway: `gateway-onboard`.
 - The surface is not HTTP (Postgres, Redis, RESP on FalkorDB). Authentik
   cannot protect it; it keeps its own credential, which is `sops-secret`.
 - The task is the Authentik version or an upgrade:

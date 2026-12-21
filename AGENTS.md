@@ -114,7 +114,7 @@ See [Cluster Stability Reference](docs/infrastructure/cluster/cluster-stability.
 
 | Service | URL |
 |---------|-----|
-| AI gateway (models and MCP, keyed) | https://ai.almckay.io/v1 |
+| AI gateway (models; no key checked) | https://ai.almckay.io/v1 |
 | vLLM (LLM) | https://llm.almckay.io/v1 |
 | vLLM (Embeddings) | https://embeddings.almckay.io/v1 |
 | Qdrant | https://qdrant.almckay.io |
@@ -160,7 +160,7 @@ section names the skill that comes next.
 | Change how a model is served, or measure whether inference got slower | `inference-release` |
 | A vLLM engine has stalled or crashed and is about to be restarted | `incident-capture` |
 | An OS, driver or kernel update on a node that serves vLLM | `host-maintenance` |
-| Add a model, an MCP backend or an API key behind the AI gateway | `gateway-onboard` |
+| Put a model behind the AI gateway, or point a client at it | `gateway-onboard` |
 | Put Authentik in front of a service, or edit an Authentik blueprint | `authentik-app` |
 
 ---

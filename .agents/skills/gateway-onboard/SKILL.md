@@ -1,72 +1,162 @@
 ---
 name: gateway-onboard
-description: Use when adding a model or MCP backend behind agentgateway (infrastructure/gitops/apps/ai-gateway/) - issuing a new agent/workstream API key, wiring an AgentgatewayModel or MCP backend, setting a budget, or pointing a new client at ai.almckay.io.
+description: Use when putting a model behind the AI gateway (infrastructure/gitops/apps/ai-gateway/) - a backend and route for a new vLLM engine, a hostname for it, a change to the name a backend pins, the default failover group, a timeout or retry - or when pointing a client at ai.almckay.io or one of the llm hostnames. Also says where API keys for clients stand today. Covers the backend pair, the route, the certificate and Ingress, the network path to the engine, the engine's own key, and a real completion as the check.
 ---
 
-# Gateway Onboard
+# Gateway onboard
 
-Adding a backend or an agent identity to agentgateway touches the auth
-decision table (`.claude/rules/auth.md`) at the "Agent / service" rows:
-gateway virtual keys for LLM API clients, gateway OAuth via Authentik for
-MCP clients. This skill is the repeated procedure for both.
+Every model hostname is a route on the `ai` Gateway. The hostname picks the
+backend, the backend pins the model name, and the gateway presents the
+engine's key, so a client sends neither. Putting a model behind the gateway
+is a backend, a route, a hostname and a network path.
 
-## Adding a model or MCP backend
+## When to use
 
-1. Define the backend under `infrastructure/gitops/apps/ai-gateway/` — an
-   `AgentgatewayModel` pointing at the broker Service (`llm-api`,
-   `fast-model-api`, the embeddings Service) for an engine, or an MCP
-   backend entry for Phase 4 servers. Reuse existing aliases and the virtual
-   model rather than inventing new naming.
-2. NetworkPolicy: the gateway's egress to the target Service, and (if this
-   is the first backend in a new namespace) the target namespace's ingress
-   allow from `ai-gateway`. Every cross-namespace path needs its own pair
-   (`.claude/rules/gitops.md`).
-3. Backend timeout and retry, and — for an engine backend — the failover
-   pairing (main -> fast) per the roadmap's Phase 2 design. Do not remove
-   the broker's own sleep/wake; the gateway sits in front of it, it does not
-   replace it.
+- A new engine in `vllm` has to be reachable through the gateway.
+- The served name of a model changes, so the name its backend pins changes.
+- The `default` failover group, a timeout or a retry changes.
+- A client is being pointed at the gateway.
 
-## Issuing an agent identity (virtual key)
+Something else applies when:
 
-1. `just gateway-key <name>` generates a 40-char alphanumeric key and writes
-   it straight into `infrastructure/gitops/apps/ai-gateway/keys/<name>.enc.yaml`
-   via SOPS — the plaintext never touches the repo or the terminal scrollback
-   (the script shreds its staging file). Refuses if `age.key` is missing.
-2. Add the kustomization line the script prints, attach a token budget and
-   an `AgentgatewayPolicy` (one key per agent or workstream — do not share a
-   key across unrelated agents, budgets and revocation both depend on that).
-3. Commit only the `.enc.yaml` and the manifest changes. Never paste the key
-   value into a commit message, a PR description, or a change record.
+- The change is how the engine itself is served (image, flags, weights):
+  `inference-release`. That skill ends here when the served name changes.
+- A browser needs sign-in in front of a service: `authentik-app`.
+- A client needs its own API key. The model hostnames do not check keys
+  today; see Gotchas. Turning that on changes every client at once, so it
+  starts as a plan in `docs/plans/ideas/` and the operator's decision.
+- It is an MCP backend on `mcp.almckay.io`, or anything under the `agents/`
+  directory of the gateway. Those belong to the agent platform, which is
+  being redone, and no skill covers them.
 
-## Validate
+## Before you start
+
+- **The engine is serving.** Its Service in `vllm`, the Service port, the
+  port the pod listens on, and the exact name it serves:
+
+  ```bash
+  KUBECONFIG=/home/al/.kube/config kubectl get svc,pods -n vllm -o wide
+  curl -sk https://llm-fast.almckay.io/v1/models | jq -r '.data[].id'
+  ```
+
+  Point a backend at the broker Service (`llm-api`, `fast-model-api`) when
+  the engine has one, never at the engine Service: the broker's sleep and
+  wake stay underneath the gateway.
+- **Whether the engine runs with `--api-key`.** If it does, the gateway needs
+  that key too.
+- **What the gateway holds now:**
+
+  ```bash
+  KUBECONFIG=/home/al/.kube/config kubectl get gateway,httproute,agentgatewaybackend,agentgatewaypolicy -n ai-gateway
+  ```
+
+- **Its own hostname, or a place in the `default` group** that
+  `ai.almckay.io` serves, or both.
+
+## Steps
+
+1. Add the backend pair and the route to
+   `infrastructure/gitops/apps/ai-gateway/models.yaml`. The manifests to
+   copy are in [references/model-backend.md](references/model-backend.md).
+   - An `ai` backend that pins the served name, for chat completions.
+   - A `static` passthrough backend, for the endpoints the `ai` backend does
+     not implement.
+   - An HTTPRoute for the hostname that sends each path to one of the two.
+
+2. If the engine has a key: an encrypted Secret `backend-cred-<name>` in
+   `ai-gateway`, holding the same key the engine checks, and a
+   `policies.auth.secretRef` on both backends. That is `sops-secret`.
+
+3. For a new hostname: a Certificate in `certificates.yaml` and an Ingress in
+   `ingress-legacy-hosts.yaml`, both in the gateway's directory. The Ingress
+   points at the Service `ai`, port 80.
+
+4. Check the network path. The gateway may already reach the engine:
+   - A broker pod labelled `kubani.io/role: gpu-broker` listening on 8080 is
+     covered by the existing pair.
+   - Anything else needs an egress rule in `netpol-ai-gateway.yaml` and an
+     ingress rule in `netpol-vllm-from-gateway.yaml`, on the port the pod
+     listens on.
+
+5. To put the model in the `default` group, add a provider to a tier of the
+   `default` backend. Tiers are tried in order; providers inside a tier
+   share the load.
+
+6. A timeout or a retry is an `AgentgatewayPolicy` that targets a route.
+   `default-timeout-retry` targets only `ai-v1`; add the new route to its
+   `targetRefs` if the model needs the same 300 seconds.
+
+7. Follow `gitops-change` from its preview step. The owning Flux
+   Kustomization is `apps`. The preview shows each new backend and route as
+   `created`, and the cluster has checked them against the CRDs.
+
+8. For a new hostname, add its row to the auth inventory in
+   `docs/infrastructure/configuration/authentik-app-access.md` and to the
+   table of external services in `AGENTS.md`.
+
+## Verify
+
+After Flux has applied it:
 
 ```bash
-curl -s -m 30 https://ai.almckay.io/v1/chat/completions \
-  -H "Authorization: Bearer <key>" -H 'Content-Type: application/json' \
-  -d '{"model":"<alias>","messages":[{"role":"user","content":"Say OK"}],"max_tokens":5}'
+KUBECONFIG=/home/al/.kube/config kubectl get agentgatewaybackend,httproute,certificate -n ai-gateway
 ```
 
-A real completion, not a 200 on `/v1/models` — same discipline as the
-inference-release skill. If this is an image/flag change to an engine
-behind the gateway, also bench through the gateway per the gateway-path
-guidance in `.claude/skills/inference-release/SKILL.md`.
+- Each new backend is `Accepted`, the route is `Accepted` with its
+  references resolved, and the certificate is Ready.
+- The hostname lists the served name, and a real completion comes back:
 
-## Auth inventory
+  ```bash
+  curl -sk https://<host>/v1/models | jq -r '.data[].id'
+  curl -sk -m 120 https://<host>/v1/chat/completions -H 'Content-Type: application/json' \
+    -d '{"model":"<served name>","messages":[{"role":"user","content":"Say OK"}],"max_tokens":20}' \
+    | jq -c '{model, finish: .choices[0].finish_reason, tokens: .usage.completion_tokens}'
+  ```
 
-Add a row to the auth inventory in
-`docs/infrastructure/configuration/authentik-app-access.md`: the hostname
-(if a new one was added), the decision-table row, the key or application
-name, and a rotation date. `just drift` checks this against live Ingresses
-and gateway policies.
+  `model` is the served name and `tokens` is above zero. A 200 from
+  `/v1/models` alone proves only the passthrough.
+- For a change to the `default` group: the same completion through
+  `https://ai.almckay.io`.
+- `just drift` reports nothing for the hostname.
 
-## Red flags: stop
+## Approval points
 
-- A key in a ConfigMap, a manifest, or anywhere outside a `.enc.yaml` — see
-  `.claude/rules/auth.md` and `.claude/rules/secrets.md`.
-- Benchmarking through the gateway without a broker-path baseline first.
-  The gateway's overhead needs to be measured against something; see
-  `.claude/skills/inference-release/SKILL.md`'s gateway-path guidance.
-- Sharing one virtual key across multiple agents "for now" — budgets and
-  revocation stop meaning anything per-agent the moment that happens.
-- Wiring a backend without the NetworkPolicy pair — default-deny means it
-  silently fails closed instead of loudly.
+- A new hostname. ExternalDNS publishes the record in public DNS.
+- A change to the `default` group, or to a timeout, retry or health policy.
+  Every client of `ai.almckay.io` gets it at once.
+- A change to the name an existing backend pins.
+- A rule added to the `vllm` namespace's policies.
+- Any policy that makes a model hostname check a key or a token.
+- Opening and merging the pull request.
+
+## Hand off
+
+- For the engine's key: `sops-secret`.
+- With the manifests ready: `gitops-change`, from its preview step.
+- After the merge: `cluster-health`. If a request fails: `troubleshoot`.
+- To measure the model through the gateway: `inference-release`.
+
+## Gotchas
+
+- The model hostnames accept a request with no key, and with any key. The
+  tailnet is the only gate. `just gateway-key <name>` writes an encrypted
+  Secret that no policy reads, and no key has been issued.
+- The `model` field of a request does not route it. The hostname picks the
+  backend and the backend replaces the name.
+- A backend that pins a name the engine does not serve fails every request.
+  The name is also pinned in the `agents/` backends, in
+  `infrastructure/gitops/apps/vllm/` and in the agent registry feed. Find
+  every place with `git grep -n '<served name>' -- infrastructure/gitops`
+  and change them in one change.
+- NetworkPolicy matches the port the pod listens on, not the Service port.
+  The brokers are Service port 8000 and pod port 8080: backends say 8000,
+  policies say 8080.
+- A `traffic` policy attaches to a Gateway or a route, not to a backend. The
+  preview rejected a backend target when it was tried.
+- Without a health policy a failover group never evicts a tier, so it never
+  fails over. `default-failover-health` treats 429 as unhealthy because the
+  broker answers 429 while it wakes an engine.
+- The `ai` backend does not implement `/v1/models`, `/tokenize` or the legacy
+  `/v1/completions`. `/v1/models` answered 400 through it, which is why the
+  passthrough backend exists.
+- A new route has no timeout or retry policy until one targets it.

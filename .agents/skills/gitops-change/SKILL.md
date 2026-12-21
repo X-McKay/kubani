@@ -17,7 +17,7 @@ Use the more specific skill when the change is one of these, and come back
 here for the pull request:
 
 - How a model is served in `vllm` (image, flags, model): `inference-release`.
-- A model, MCP backend or API key behind the gateway: `gateway-onboard`.
+- A model behind the AI gateway: `gateway-onboard`.
 - Authentik in front of a service: `authentik-app`.
 - A new service or a new namespace: `new-service` for the skeleton and what
   to fill in; this skill carries it to the cluster.

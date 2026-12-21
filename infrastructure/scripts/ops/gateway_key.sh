@@ -59,5 +59,5 @@ echo "Fill in the auth inventory row in"
 echo "docs/infrastructure/configuration/authentik-app-access.md:"
 echo "  | ai.almckay.io (or the relevant hostname) | Agent / service -> LLM API | gateway-key-$NAME | $(date -u +%Y-%m-%d) |"
 echo
-echo "Then attach a token budget and AgentgatewayPolicy referencing gateway-key-$NAME"
-echo "(see .agents/skills/gateway-onboard/SKILL.md)."
+echo "The Secret alone changes nothing: no AgentgatewayPolicy checks keys on the"
+echo "model hostnames yet (infrastructure/gitops/apps/ai-gateway/keys/README.md)."

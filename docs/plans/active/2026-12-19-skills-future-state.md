@@ -135,7 +135,7 @@ Each workflow has one entry skill; the chain is followed through "Hand off".
 | Workflow | Chain |
 |---|---|
 | Any manifest change | `gitops-change` → `change-preflight` → pull request → `cluster-health` |
-| New service | `new-service` → `authentik-app` or `gateway-onboard` → `sops-secret` if it has credentials → `gitops-change` → ... |
+| New service | `new-service` → `authentik-app` for a browser sign-in → `sops-secret` if it has credentials → `gitops-change` → ... |
 | Credential rotation | `sops-secret` → `gitops-change` → `cluster-health` |
 | Secret found in git | `secret-leak-response` → `sops-secret` |
 | Inference change | `inference-release` → `gitops-change` for each stage → back to `inference-release` to measure and decide |
@@ -162,7 +162,7 @@ Status: **keep** (refit to the template), **from command**, **new**.
 | **Services and access** | | | |
 | `new-service` | new | `just new-service`, deploying-services step 1, the gitops checklist | `references/checklist.md` |
 | `authentik-app` | keep | as now | `references/blueprint-entries.md` (the entry shapes and the removal order); refitted 2026-12-21 with `just authentik-status` and a blueprint test |
-| `gateway-onboard` | keep | as now, without phase wording | `references/backends.md` |
+| `gateway-onboard` | keep | models only: refitted 2026-12-21. Client keys are not a routine step (nothing checks them), and the MCP and `agents/` parts wait for the agent platform redo | `references/model-backend.md` |
 | `mcp-backend-register` | new | `configuration/mcp-backend-registry.md`, `just mcp` | `references/identity.md` |
 | **Inference and hosts** | | | |
 | `inference-release` | keep | as now; the gate table returns to the roadmap plan | `assets/change-record.md`, `references/gb10-images.md`, `references/model-manifest.md` |

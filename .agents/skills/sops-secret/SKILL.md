@@ -20,8 +20,9 @@ read through SOPS and never by hand.
 
 Something else applies when:
 
-- It is an API key for the AI gateway: `gateway-onboard`, where
-  `just gateway-key <name>` generates and encrypts it.
+- It is an API key for a client of the AI gateway: read `gateway-onboard`
+  first. `just gateway-key <name>` generates and encrypts one, and nothing
+  checks it yet.
 - A credential is found in plaintext in git, a log, a document or the
   conversation: stop and follow `secret-leak-response`. The operator leads
   that, and it comes back here for the rotation.
