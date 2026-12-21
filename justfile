@@ -292,6 +292,12 @@ node-maintenance host mode:
 gateway-key name:
     ./infrastructure/scripts/ops/gateway_key.sh {{name}}
 
+# Read-only: each mounted blueprint with its status and last apply time, each
+# application with its provider, and the providers the embedded outpost serves.
+# What Authentik holds, for checking a blueprint change after Flux has applied it.
+authentik-status:
+    ./infrastructure/scripts/ops/authentik_status.sh
+
 # Active Alertmanager alerts and silences (Phase 0 monitoring stack).
 alerts:
     ./infrastructure/scripts/ops/alerts.sh
