@@ -1,108 +1,169 @@
 ---
 name: inference-release
-description: Use when changing how a model is served in the vllm namespace - bumping the vLLM image, adding or changing vllm serve flags (MoE/attention backend, cudagraph, KV dtype, max-num-seqs), editing model-config, adding or swapping a model - or when inference seems slower than it used to be, or when asked to benchmark TTFT, tok/s or sleep/wake latency.
+description: Use when changing how a model is served in the vllm namespace - bumping the vLLM image, adding or changing vllm serve flags (MoE or attention backend, cudagraph, KV dtype, max-num-seqs), editing model-config, adding or swapping a model - or when inference seems slower than it used to be, or when asked to benchmark TTFT, tok/s or sleep/wake latency. Covers the change record, the image preflight, the baseline, one stage at a time through GitOps, the benchmark and the PASS, WARN or FAIL decision.
 ---
 
-# Inference Release
+# Inference release
 
-## Overview
+A serving change is kept or reverted on a measurement. The same harness and
+profile run before and after, and the comparison decides. This measures the
+deployment (time to first token, inter-token latency, throughput, sleep and
+wake, stability), not the quality of the model's answers.
 
-Serving changes are released against measurements, not impressions. Every
-change is benchmarked before and after with the same harness and profile, and
-the comparison decides whether it stays. The full runbook is
-`docs/infrastructure/inference/release-process.md`; read it before a release.
+The reasoning behind the process, the suites and the thresholds are in
+`docs/infrastructure/inference/release-process.md`.
 
-This measures the deployment (TTFT, ITL, tok/s, sleep/wake, stability), not
-model answer quality.
+## When to use
 
-## Workflow
+- The vLLM image, a serve flag, a `model-config` value or the model changes.
+- Inference seems slower, or a benchmark is asked for.
+- A drift run is due: after a host change on sparky, and monthly otherwise
+  (`just inference-bench main drift-<YYYYMM>`).
 
-0. **Capacity check** before the stage: `just capacity`. If any node is over
-   its ceiling in `docs/infrastructure/cluster/capacity.md`, fix that first —
-   a stage that lands on a node already past its ceiling is not a clean
-   measurement and risks an eviction mid-rollout.
-1. **Change record**: `docs/infrastructure/inference/releases/YYYY-MM-DD-<change>.md`
-   from the template in the runbook. One variable per stage.
-2. **Preflight** every new image, flag, flag value and optional package:
-   `just inference-preflight <image> --module <pkg> --flag --<flag>=<value>`.
-   This also pre-pulls the image onto sparky.
-   - **Tag guidance**: on the GB10 (`aarch64`, sm_121), `v0.30.0-aarch64-cu129`
-     cannot start — torch 2.14.0+cu130 paired with torchvision 0.28.0+cu129
-     makes `vllm` die on import (`torchvision::nms does not exist`).
-     `v0.30.0-aarch64` (cu130) is the tag that works and is also what
-     unlocks FlashInfer GDN prefill on SM12x. Don't assume a cu129 tag is
-     safe just because an older image used that convention.
-   - **Preflight must fail on CLI crash, not report every flag missing.**
-     If `vllm serve --help=all` itself crashes (wrong CUDA variant, broken
-     import), `image_preflight.sh` reports every checked flag as
-     `"NOT FOUND"` — that reads like "none of these flags exist" when the
-     real problem is the CLI never ran. Treat a preflight where *every* flag
-     comes back not found as `UNKNOWN (CLI failed)`, not as a flag-support
-     verdict, and go straight to checking the image/CUDA variant instead of
-     trying other flag spellings.
-3. **Baseline** if `benchmarks/<profile>/BASELINE` is missing or its
-   `meta.image`/`meta.args` don't match what is running:
-   `just inference-bench <profile> baseline-<desc>`, then `just inference-promote`.
-   - The perf client for v0.30+ is `vllm bench serve --save-result`, run from
-     the engine image as the in-cluster Job (same mechanism as today's
-     harness). **Caveat**: v0.30's own bench client counts client-side queue
-     time inside TTFT, which the custom harness does not — never mix results
-     from the two into the same comparison series. Keep `sleepwake` and
-     `soak` in the custom harness regardless of which perf client is in use.
-4. **Deploy one stage via GitOps**: fast model first for image changes, main
-   model in an announced window. Wait for Ready and one real completion.
-   - **Gateway path**: once the gateway fronts the engines (Phase 2+), bench
-     through the gateway (`ai.almckay.io`) for gateway-affecting stages so
-     the measurement matches what clients actually hit. For engine-only
-     stages (a vLLM flag, an image bump before the gateway is in the path),
-     bench through the broker as today — don't add gateway overhead to a
-     measurement that isn't about the gateway.
-5. **Measure**: `just inference-bench <profile> candidate-<desc>`, then
-   `just inference-compare <profile> <result>`.
-6. **Decide**: PASS means promote. WARN means the operator decides, and the
-   reason is written down. FAIL means revert the commit. Record everything in
-   the change record and commit the result JSONs.
+Something else applies when:
 
-If a stage wedges the engine mid-rollout, recover with
-`just inference-restart <engine>` (`main` or `fast`) — never
-`kubectl rollout restart` (Flux reverts it mid-load; see
-`docs/troubleshooting/vllm-main-engine-hang-gb10.md`). Capture forensics
-first with `just incident-capture <engine>` unless the stall is actively
-blocking a maintenance window.
+- An engine is stalled or crashed: `incident-capture`, then the restart.
+- The change is the node's OS, driver or kernel: `host-maintenance`.
+- The change is only at the gateway (a route, a timeout, the default
+  group): `gateway-onboard`.
 
-## Phase 1 gate reference (roadmap 9.4)
+## Before you start
 
-The decision reference for each Phase 1 stage — use these gates, not "pod is
-Ready" or "`/health` is 200":
+- **Capacity.** `just capacity`, and read sparky's row. A stage on a node
+  already over its ceiling is not a clean measurement and risks an eviction
+  during the rollout. The recipe exits 1 when any node is over.
+- **One variable.** An image bump and a flag change are two stages, each
+  compared with the stage before it.
+- **A quiet GPU.** No fine-tuning and no load on the other engine while a
+  benchmark runs.
+- **The running configuration**, to compare with the baseline's:
 
-| Stage | Ring 1 | Gate | Soak | Rollback |
-|---|---|---|---|---|
-| 1.0 baseline | — | `perf.no_errors`, `soak.no_stalls` on the current config; promoted | — | — |
-| 1.1 image | fast model on cu130 for 48 h | `fast` PASS/WARN with reason; then main: PASS on `perf`, `soak.no_stalls` at c=4 for 30 min, no Xid | 72 h real traffic before 1.2 | revert; v0.27.1 image is cached on sparky; delete the pod, never rollout-restart |
-| 1.2 async | main only (fast is eager, proves nothing) | PASS; ITL p95 at c=4 not worse than 10% | 48 h | revert flag |
-| 1.3 MTP | main only | c=1 decode at least 1.4x baseline; acceptance rate above 60% (`vllm:spec_decode_*`); soak clean; no Xid | 7 d (upstream fault is load-dependent) | revert flag; if Xid, also test with prefix caching off before giving up |
-| 1.4 scheduler | main only | TTFT p95 on 8k/32k and ITL p95 at c=4 both within thresholds; pick the value that wins on the live traffic mix, not the synthetic one | 48 h | revert flag |
-| 1.5 fastsafetensors | fast then main | weight-load time from the engine log; no gate on serving metrics | 24 h | revert flag |
-| 1.6 KV cap | main | prefix hit rate from `/metrics` within 5 points of baseline over 24 h | 72 h | raise value |
-| 1.7 host | fast model first after reboot, then main | boot to Ready; drivers load; `nvidia-smi` clocks; full `perf` PASS | 7 d | DGX OS rollback is a reimage, so before the window confirm every local-path PVC on sparky is re-creatable (model weights have a NAS copy, the cache PVC is disposable) and keep the `age.key` and kubeconfig off the node |
+  ```bash
+  cat docs/infrastructure/inference/benchmarks/<profile>/BASELINE
+  ```
 
-## Quick reference
+  The baseline is stale when its `meta.image` or `meta.args` differ from
+  what is running.
 
-| Situation | Action |
-|---|---|
-| Upstream says a flag or backend exists | Preflight it anyway. Optional extras such as `b12x` are not in the official image. |
-| Image and flag change proposed together | Split them into two stages, each compared to the previous stage. |
-| Gate fails in baseline too | Reported as pre-existing (WARN). Fix it separately. |
-| Sleep/wake suite says the in-flight count is stuck | Broker counter leak. Restart that broker pod, then rerun. |
-| Soak reports STALL | Engine wedge. Capture evidence per `docs/troubleshooting/vllm-main-engine-hang-gb10.md` (`just incident-capture <engine>`), then `just inference-restart <engine>`. |
-| Something feels slow | `just inference-bench main drift-<date>` and compare it with the baseline. |
+## Steps
 
-## Red flags: stop
+1. Write the change record,
+   `docs/infrastructure/inference/releases/<YYYY-MM-DD>-<change>.md`, from
+   the template at the end of the release process document: what changes,
+   why, the expected effect, the rollback and the stages.
 
-- Benchmarking the candidate without a baseline on the current config.
-- Sending load directly to an engine URL. The broker will sleep the engine and requests will hang.
-- `kubectl rollout restart` on vllm. Flux reverts it mid-load. Delete the pod instead.
-- Calling a change good because the pod is Ready or `/health` is 200. Neither
-  shows that it serves, or serves fast.
-- Skipping the soak on the main model. The GB10 stall only appears under sustained concurrency.
-- Promoting a WARN without writing down why.
+2. Preflight every new image, flag, flag value and optional package. It also
+   leaves the image cached on sparky.
+
+   ```bash
+   just inference-preflight <image> --module <pkg> --flag --<flag>=<value>
+   ```
+
+3. Take a baseline if there is none or it is stale, on the configuration
+   that is running now:
+
+   ```bash
+   just inference-bench <profile> baseline-<desc>
+   just inference-promote <profile> <result>
+   ```
+
+4. Deploy one stage, as one commit with the prior value in its message,
+   through `gitops-change`. An image change goes to the fast model first.
+   The main model goes in a window the operator has agreed to: each restart
+   is about five minutes without it.
+
+5. Wait for the pod to be Ready and for one real completion, then measure:
+
+   ```bash
+   just inference-bench <profile> candidate-<desc>
+   just inference-compare <profile> docs/infrastructure/inference/benchmarks/<profile>/<result>.json
+   ```
+
+6. Decide.
+
+   | Verdict | Action |
+   |---|---|
+   | PASS | Keep it and promote the result as the new baseline |
+   | WARN | The operator decides. Write the reason in the change record before promoting |
+   | FAIL | Revert the stage's commit and confirm the rollback with a real completion |
+
+   Near a threshold, run the candidate again before deciding.
+
+7. Record it: the comparison output and the verdict in the change record,
+   committed with the result JSON files.
+
+8. When the image or the served name changed, write the model release
+   manifest and point the engine at it:
+
+   ```bash
+   just inference-manifest --engine <main|fast> --name <name>
+   ```
+
+   The registry feed does not render without it.
+
+9. When the served name changed, the gateway pins the old one. Follow
+   `gateway-onboard`.
+
+The gates a stage has to meet, and which model goes first for which kind of
+change, are in [references/stage-gates.md](references/stage-gates.md).
+
+## Verify
+
+- The engine answers a real completion through its hostname, and `model` in
+  the answer is the served name:
+
+  ```bash
+  curl -sk -m 120 https://llm-fast.almckay.io/v1/chat/completions -H 'Content-Type: application/json' \
+    -d '{"model":"x","messages":[{"role":"user","content":"Say OK"}],"max_tokens":20}' \
+    | jq -c '{model, tokens: .usage.completion_tokens}'
+  ```
+
+- `just inference-compare` printed PASS, or WARN with the reason recorded.
+- The profile's `BASELINE` names the promoted result.
+- `just test` passes: it renders the registry feed, which fails on an engine
+  whose image or name has no manifest.
+
+## Approval points
+
+- Anything that takes an engine or a broker down: a rollout, a restart, a
+  scale. Ask before each one, the fast model included.
+- The window for the main model.
+- Promoting a WARN.
+- Reverting a stage.
+- Opening and merging each pull request.
+
+## Hand off
+
+- To deploy a stage: `gitops-change`.
+- If the engine wedges during a stage: `incident-capture`, then
+  `just inference-restart <engine>`.
+- When the served name changed: `gateway-onboard`.
+- After the last stage: `cluster-health`.
+
+## Gotchas
+
+- Ready and a 200 from `/health` do not show that the engine serves, or
+  serves fast. A wedged engine answers both.
+- Load sent straight to an engine Service hangs: the broker sees the engine
+  as idle and sleeps it. All load goes through the broker.
+- `kubectl rollout restart` on a `vllm` Deployment is reverted by Flux
+  during the weight load. Delete the pod, which is what
+  `just inference-restart` does.
+- On this node (`aarch64`, sm_121) the `-aarch64-cu129` tag of v0.30.0 dies
+  on import; `-aarch64` (CUDA 13) starts. Check the CUDA variant of a tag
+  before preflighting it.
+- A preflight where every flag comes back `NOT FOUND` means the CLI crashed,
+  not that the flags are missing. Look at the image, not at other spellings.
+- Upstream documenting a flag does not put it in the image. Optional extras
+  such as `b12x` are not in the official build.
+- The `vllm bench serve` client counts client-side queue time inside TTFT
+  and the custom harness does not. Never put the two in one comparison
+  series.
+- The main-model stall appears only under sustained concurrency. Skipping
+  the soak skips the one test that finds it.
+- A sleep/wake suite that reports the in-flight count stuck is the broker's
+  counter leak. Restart that broker pod, with approval, and run it again.
+- A gate that fails in the baseline too is reported as pre-existing (WARN).
+  Fix it separately.
+- A drift run is never promoted. A WARN or FAIL on one means the platform
+  changed underneath the deployment.

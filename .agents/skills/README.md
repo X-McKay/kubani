@@ -116,5 +116,4 @@ convention: finish the skill, read its "Hand off", load the skill it names.
 3. Move the procedure out of the rule or doc it came from and leave a link.
 4. `just test tests/test_skills.py`.
 
-Skills not yet moved to the template are listed as `NOT_YET_ON_TEMPLATE` in
-the test. Remove a name from that list in the change that refits the skill.
+Every skill is on the template; the test has no exemptions.

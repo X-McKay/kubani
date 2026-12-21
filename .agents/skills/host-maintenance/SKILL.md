@@ -1,97 +1,171 @@
 ---
 name: host-maintenance
-description: Use when planning or running a DGX OS, driver, or kernel update window on sparky (the GB10 inference node) - or any host-level change that requires a reboot of the node serving vLLM.
+description: Use when planning or running a DGX OS, driver or kernel update on sparky, the GPU node that serves vLLM, or any host change there that needs a reboot. Covers the checks before the window (what on the node exists nowhere else, the image cache, key material, the driver branch), the cordon, the operator's steps on the host, the order the engines come back in, and the drift benchmark afterwards.
 ---
 
-# Host Maintenance (sparky)
+# Host maintenance
 
-A DGX OS / driver / kernel window on sparky takes the only GPU node down.
-There is no failover, no hot spare, and DGX OS rollback is a reimage, not a
-revert — so everything reversible gets checked before the reboot, not after.
-This is stage 1.7 of the inference roadmap and every future driver update.
+sparky is the only GPU node. A window on it takes every model down, there is
+no spare, and undoing a DGX OS or driver update means reimaging the node. So
+everything that can be checked is checked before the reboot. The operator
+runs the window; an agent prepares it and verifies it.
 
-## Pre-checks (before touching anything)
+## When to use
 
-1. Every `local-path` PVC on sparky must be re-creatable. Model weights have
-   a NAS copy (`nas-model-storage-pvc.yaml`); the vLLM compile/cache PVC is
-   disposable and rebuilds on next boot. Confirm no PVC on the node holds
-   data that exists nowhere else:
+- A DGX OS, NVIDIA driver or kernel update on sparky.
+- Any other change on sparky that needs a reboot.
+
+Something else applies when:
+
+- The change is the vLLM image or a serve flag: `inference-release`.
+- The node is another one. `just node-maintenance <host> pre` works for any
+  host, but the checks below are sparky's.
+- The node is being provisioned or re-provisioned with Ansible. No skill
+  covers that yet.
+
+## Before you start
+
+Read-only, and safe to run days ahead:
+
+- **What on the node exists nowhere else.** The volumes bound to sparky:
+
+  ```bash
+  KUBECONFIG=/home/al/.kube/config kubectl get pv -o json | jq -r '.items[]
+    | select(.spec.nodeAffinity.required.nodeSelectorTerms[]?.matchExpressions[]?.values[]? == "sparky")
+    | [.spec.claimRef.namespace, .spec.claimRef.name, .spec.capacity.storage] | @tsv'
+  ```
+
+  `model-storage` holds every model's weights and is local to the node. The
+  engines run offline and cannot download them again. Before a window that
+  could end in a reimage, the operator confirms where a second copy of each
+  served model is. The two cache volumes are disposable.
+- **Key material on the node.**
+
+  ```bash
+  ssh sparky 'test -f ~/git/kubani/age.key && echo "age.key FOUND" || echo "no age.key"; test -f ~/.kube/config && echo "kubeconfig FOUND" || echo "no kubeconfig"'
+  ```
+
+  Neither belongs there through a reimage. The operator removes what is
+  found; do not read either file.
+- **The driver branch and the boot target.**
+
+  ```bash
+  ssh sparky 'nvidia-smi --query-gpu=driver_version --format=csv,noheader; uname -r; systemctl get-default; apt-mark showhold'
+  ```
+
+- **The image cache.** If the engines will come back on an image that is not
+  on the node, pull it ahead with `just inference-preflight <image>`.
+- **The starting point.** `just capacity`, and the current baseline in
+  `docs/infrastructure/inference/benchmarks/main/BASELINE`.
+
+## Steps
+
+1. Agree the window with the operator. Every model is down from the reboot
+   until the engines have loaded again.
+
+2. The operator starts it. This runs the checks again and cordons the node;
+   it does not drain it:
+
    ```bash
-   KUBECONFIG=/home/al/.kube/config kubectl get pv -o json | \
-     jq -r '.items[] | select(.spec.nodeAffinity.required.nodeSelectorTerms[]?.matchExpressions[]?.values[]? == "sparky") | .metadata.name'
+   just node-maintenance sparky pre
    ```
-2. Image cache: the vLLM image pull is multi-GB. If the target image isn't
-   already cached on the node, pull it ahead of the window
-   (`just inference-preflight <image>`) so the window isn't spent waiting on
-   a pull after reboot.
-3. `age.key` and the kubeconfig must be off the node — they have no business
-   being there, and a reimage should not be a key-material incident. Confirm:
+
+3. The operator, on the host:
+   - Updates packages on the 580 driver branch only. Confirm no 590 package
+     is about to be installed before the upgrade.
+   - Sets the text console as the boot target, so no desktop session holds
+     GPU memory: `systemctl set-default multi-user.target`.
+   - Reboots.
+
+4. The operator, once the host is back. This uncordons the node, waits for
+   it to be Ready, and waits for the fast engine and then the main engine:
+
    ```bash
-   ssh sparky test -f ~/git/kubani/age.key && echo "FOUND — remove before reboot" || echo "clean"
-   ssh sparky test -f ~/.kube/config && echo "FOUND — remove before reboot" || echo "clean"
+   just node-maintenance sparky post
    ```
-4. Capacity ledger: `just capacity` — know the starting point so the
-   post-maintenance reading is comparable.
-5. `just node-maintenance sparky pre` runs the capacity check, lists pods and
-   local-path PVCs on the host, and warns about `age.key`, then cordons the
-   node and prints the manual steps below. It does **not** drain — sparky's
-   vLLM engines use the `Recreate` strategy, so draining just adds an extra
-   pod cycle; deciding when to let the engines stop is the operator's call,
-   not something to automate.
 
-## The window
+5. Verify, in the order under Verify.
 
-1. `just node-maintenance sparky pre`.
-2. Apt steps **only on the 580 driver branch**. 590.x deadlocks CUDA graph
-   capture on GB10 (excluded per the roadmap non-goals) — do not let a
-   package manager pull a 590.x driver as a transitive dependency. Pin or
-   verify the branch before `apt upgrade`.
-3. `systemctl set-default multi-user.target` — the node boots to a text
-   console, not `graphical.target`, so nothing wastes GPU memory or cycles
-   on a desktop session that will never be used.
-4. Reboot.
-5. `just node-maintenance sparky post` — uncordons, waits for the node
-   Ready, then waits for `vllm-fast` then `vllm` rollout status in that
-   order (fast is the cheap canary; if it doesn't come up cleanly, don't
-   let main start weight-loading into a bad driver state).
+6. Run the drift benchmark and compare it with the baseline. Never promote
+   it:
+
+   ```bash
+   just inference-bench main drift-<YYYYMMDD>
+   just inference-compare main docs/infrastructure/inference/benchmarks/main/<result>.json
+   ```
+
+7. Run `just drift`. A host update is the kind of change that leaves a stale
+   fact in the capacity ledger or a troubleshooting page without touching a
+   manifest.
 
 ## Verify
 
-1. `nvidia-smi` on the node: driver version matches what was intended,
-   clocks look sane, no faults reported at idle.
-2. Engine order: fast model first, then main — each with a real completion,
-   not just Ready:
+1. On the node: the driver version is the intended one and no fault is
+   reported at idle.
+
    ```bash
-   KUBECONFIG=/home/al/.kube/config kubectl exec -n vllm deploy/gpu-broker -- \
-     python3 -c "..."   # or: just inference-restart fast --no-capture (verify-only path)
+   ssh sparky 'nvidia-smi; journalctl -k -b | grep -iE "xid|nvrm" | tail -20'
    ```
-   In practice, `just inference-restart <engine>` already ends with a real
-   completion check — use it as the verification step once each engine is
-   Ready, not a separate hand-rolled curl.
-3. Drift bench: `just inference-bench main drift-<date>` (e.g.
-   `drift-20260930`), then `just inference-compare main <result>`. Compare
-   against the current baseline — a host change is exactly the kind of
-   platform drift `docs/infrastructure/inference/release-process.md`'s drift
-   runs exist to catch. Never promote a drift result.
 
-## Rollback
+2. The fast model answers a real completion, then the main model:
 
-**There is no revert.** DGX OS / driver rollback on this hardware is a
-reimage. This is why the pre-checks above exist — by the time something
-looks wrong post-reboot, the only way back is reimaging the node and
-restoring from the NAS copy of the weights plus GitOps for everything else.
-Treat the pre-checks as mandatory, not optional housekeeping.
+   ```bash
+   for host in llm-fast llm; do
+     curl -sk -m 300 https://$host.almckay.io/v1/chat/completions -H 'Content-Type: application/json' \
+       -d '{"model":"x","messages":[{"role":"user","content":"Say OK"}],"max_tokens":20}' \
+       | jq -c '{model, tokens: .usage.completion_tokens}'
+   done
+   ```
 
-## Red flags: stop
+3. The drift comparison is PASS. A WARN or FAIL means the platform changed
+   underneath the deployment and is investigated before the window is
+   called done.
 
-- Skipping the PVC re-creatability check because "it's probably fine" — the
-  node has no snapshot to fall back to.
-- Leaving `age.key` or a kubeconfig on the node through a reimage.
-- Installing anything from the 590.x driver branch on GB10.
-- Letting `vllm` (main) start before `vllm-fast` has proven the driver stack
-  works.
-- Treating "node is Ready" as the verification. Ready says kubelet is
-  talking to the API server, not that CUDA graph capture works.
-- Skipping the drift bench because the engines came up — the roadmap's
-  whole point is that a healthy-looking restart can still be measurably
-  worse.
+4. `just capacity` reads as it did before, and the node is schedulable:
+
+   ```bash
+   KUBECONFIG=/home/al/.kube/config kubectl get node sparky
+   ```
+
+## Approval points
+
+Every step that changes the host or the node is the operator's:
+
+- The window itself.
+- `just node-maintenance sparky pre` and `post`: they cordon and uncordon.
+- The package update, the boot target and the reboot.
+- Removing key material from the node.
+- Restarting an engine that did not come back.
+
+An agent runs the read-only checks, the completions, the benchmark and
+`just drift`.
+
+## Hand off
+
+- If an engine does not come back or wedges: `incident-capture`.
+- If the drift comparison is not PASS: `inference-release`, whose process
+  the comparison belongs to.
+- When the window is done: `cluster-health`.
+- If the node comes back NotReady or pods do not schedule: `troubleshoot`.
+
+## Gotchas
+
+- There is no rollback. By the time something looks wrong after the reboot,
+  the way back is a reimage and a restore of the weights.
+- The 590 driver branch deadlocks CUDA graph capture on this GPU. A package
+  manager can pull it in as a dependency of something else.
+- The manifests declare a NAS volume for models, `nas-model-storage`, and no
+  pod mounts it. Do not count it as the second copy without looking inside
+  it.
+- A node that is Ready shows that the kubelet talks to the API server. It
+  does not show that the driver works. Only a completion does.
+- Both engines start as soon as the node is back. The post step waits for
+  them in order, and nothing holds the main engine back when the fast one
+  fails. Tell the operator at once if the fast engine does not come up.
+- Draining adds a pod cycle for nothing: the engines use `Recreate` and stop
+  with the reboot anyway.
+- `just inference-restart` restarts the engine. It is not a check; use the
+  completions above.
+- After a node restart the `vllm` Deployments can keep records of pods that
+  never started (`UnexpectedAdmissionError`). They are harmless and clutter
+  the pod list.

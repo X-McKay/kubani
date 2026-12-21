@@ -44,14 +44,6 @@ REPO_PATH_PREFIXES = ("docs/", "infrastructure/", "tests/", ".claude/", ".agents
 # Codex stops reading instructions at 32 KiB by default; leave headroom.
 AGENTS_MD_MAX_BYTES = 24 * 1024
 
-# Skills written before the template. Remove a name in the change that refits
-# the skill; the list only shrinks.
-NOT_YET_ON_TEMPLATE = {
-    "host-maintenance",
-    "incident-capture",
-    "inference-release",
-}
-
 SKILL_DIRS = sorted(p for p in SKILLS.iterdir() if p.is_dir())
 SKILL_NAMES = {p.name for p in SKILL_DIRS}
 ids = [p.name for p in SKILL_DIRS]
@@ -122,10 +114,6 @@ def test_agents_md_lists_every_skill():
     assert listed == SKILL_NAMES
 
 
-def test_not_yet_on_template_only_names_real_skills():
-    assert NOT_YET_ON_TEMPLATE <= SKILL_NAMES
-
-
 @pytest.mark.parametrize("skill", SKILL_DIRS, ids=ids)
 def test_frontmatter_follows_the_specification(skill: Path):
     front, _ = split(skill)
@@ -147,16 +135,12 @@ def test_skill_md_is_short_enough(skill: Path):
 
 @pytest.mark.parametrize("skill", SKILL_DIRS, ids=ids)
 def test_sections_follow_the_template(skill: Path):
-    if skill.name in NOT_YET_ON_TEMPLATE:
-        pytest.skip("written before the template")
     _, body = split(skill)
     assert re.findall(r"^## (.+)$", prose(body), flags=re.M) == SECTIONS
 
 
 @pytest.mark.parametrize("skill", SKILL_DIRS, ids=ids)
 def test_hand_off_names_real_skills(skill: Path):
-    if skill.name in NOT_YET_ON_TEMPLATE:
-        pytest.skip("written before the template")
     _, body = split(skill)
     hand_off = section(body, "Hand off")
     named = {t for t in re.findall(r"`([^`\n]+)`", hand_off) if NAME.fullmatch(t)}

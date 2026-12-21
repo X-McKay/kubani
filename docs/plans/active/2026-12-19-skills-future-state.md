@@ -165,9 +165,9 @@ Status: **keep** (refit to the template), **from command**, **new**.
 | `gateway-onboard` | keep | models only: refitted 2026-12-21. Client keys are not a routine step (nothing checks them), and the MCP and `agents/` parts wait for the agent platform redo | `references/model-backend.md` |
 | `mcp-backend-register` | new | `configuration/mcp-backend-registry.md`, `just mcp` | `references/identity.md` |
 | **Inference and hosts** | | | |
-| `inference-release` | keep | as now; the gate table returns to the roadmap plan | `assets/change-record.md`, `references/gb10-images.md`, `references/model-manifest.md` |
-| `incident-capture` | keep | as now, plus writing the record | none |
-| `host-maintenance` | keep | as now, for any node | `references/sparky-gb10.md`, `references/drain-effects.md` |
+| `inference-release` | keep | refitted 2026-12-21; the gate table is a reference, by kind of change and without phase numbers | `references/stage-gates.md` |
+| `incident-capture` | keep | refitted 2026-12-21, with a check that the bundle holds the running pod's log | none |
+| `host-maintenance` | keep | refitted 2026-12-21, for sparky; operator-led | none |
 | `host-provision` | new, operator-led | the Ansible recipes, the rig0 cautions in the justfile | `references/rig0.md` |
 | **Agent platform** | | | |
 | `agent-onboard` | new | agent-operations procedure 1, registering a repository | `references/register.md` |
@@ -314,9 +314,8 @@ does for gateway keys (stage outside the tree, encrypt, shred).
 `skills-ref validate` can run beside it in CI as the specification's own
 check.
 
-The section and hand-off checks skip the five skills written before the
-template, named in `NOT_YET_ON_TEMPLATE` in the test. Each refit removes its
-name.
+The five skills written before the template were refitted by 2026-12-21,
+and the test's exemption list is gone.
 
 One exception to "six fields only" needs a decision: an operator-led skill
 that a model should not start on its own. Codex has `agents/openai.yaml`
