@@ -7,8 +7,8 @@
 #   new_service.sh <name> <namespace>
 #
 # Copies infrastructure/gitops/_templates/service/ to
-# infrastructure/gitops/apps/<name>/ and substitutes the SERVICE_NAME and
-# SERVICE_NAMESPACE placeholders.
+# infrastructure/gitops/apps/<name>/, without the template's own README, and
+# substitutes the SERVICE_NAME and SERVICE_NAMESPACE placeholders.
 set -euo pipefail
 
 usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -27,25 +27,24 @@ TARGET_DIR="$REPO/infrastructure/gitops/apps/$NAME"
 [[ -e "$TARGET_DIR" ]] && { echo "refusing to overwrite existing $TARGET_DIR" >&2; exit 1; }
 
 cp -r "$TEMPLATE_DIR" "$TARGET_DIR"
+# The README describes the template, not the service.
+rm -f "$TARGET_DIR/README.md"
 
 # Substitute placeholders in every copied file. `-i.bak` with an explicit
 # backup suffix is accepted by both BSD/macOS sed and GNU sed (unlike bare
 # `-i` with no suffix, whose argument-count differs between the two), so
 # this works unmodified on the operator's Mac and on the cluster host.
+# SERVICE_NAMESPACE goes first: SERVICE_NAME is a prefix of it, and replacing
+# that first turned every namespace into "<name>SPACE".
 find "$TARGET_DIR" -type f -print0 | while IFS= read -r -d '' f; do
   sed -i.bak \
-    -e "s/SERVICE_NAME/$NAME/g" \
     -e "s/SERVICE_NAMESPACE/$NAMESPACE/g" \
+    -e "s/SERVICE_NAME/$NAME/g" \
     "$f"
   rm -f "$f.bak"
 done
 
 echo "scaffolded $TARGET_DIR"
 echo
-echo "Checklist before this PR merges (.agents/skills/gitops-change/SKILL.md):"
-echo "  [ ] Add '- $NAME' to infrastructure/gitops/apps/kustomization.yaml"
-echo "  [ ] Add the netpol file's cross-namespace allow rules to infrastructure/networking/ if this service is reached from another namespace"
-echo "  [ ] Add a capacity ledger line to docs/infrastructure/cluster/capacity.md"
-echo "  [ ] Add an auth inventory row to docs/infrastructure/configuration/authentik-app-access.md (pick the row from .claude/rules/auth.md's decision table; fill in $TARGET_DIR/auth.md)"
-echo "  [ ] Set real requests/limits (the template's are placeholders) and land on a topology.kubani.io/* nodeSelector"
-echo "  [ ] just validate-local"
+echo "Nothing lists it yet, so Flux does not apply it."
+echo "Continue with .agents/skills/new-service/SKILL.md, from step 2."

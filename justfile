@@ -296,8 +296,8 @@ gateway-key name:
 alerts:
     ./infrastructure/scripts/ops/alerts.sh
 
-# Substitutes SERVICE_NAME and SERVICE_NAMESPACE, then prints the pre-merge
-# checklist (.agents/skills/gitops-change/SKILL.md).
+# Substitutes SERVICE_NAME and SERVICE_NAMESPACE. What to fill in next is
+# .agents/skills/new-service/SKILL.md.
 # Scaffold a new service from infrastructure/gitops/_templates/service/ into infrastructure/gitops/apps/<name>/.
 new-service name namespace:
     ./infrastructure/scripts/ops/new_service.sh {{name}} {{namespace}}

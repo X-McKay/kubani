@@ -1,0 +1,27 @@
+# List this file in kustomization.yaml, first, only when SERVICE_NAMESPACE is
+# a new namespace. Delete it when the namespace already exists: a Namespace
+# declared in two places is applied by two owners and shows as drift.
+#
+# The Namespace and its default-deny policy are here, beside the service,
+# so that Flux creates the namespace before anything inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: SERVICE_NAMESPACE
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.34
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.34
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.34
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: SERVICE_NAMESPACE
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress

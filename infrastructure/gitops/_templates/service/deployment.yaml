@@ -33,9 +33,12 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8080"
     spec:
-      # General platform node (rig0) is the default target. Switch to
-      # `inference` only for a workload that must share the GPU node
-      # (sparky) — and then add the matching toleration below, copied from
+      # The platform node (rig0) is the target for every new service; the
+      # capacity ledger says why. `usage-class: general` is not a substitute:
+      # it also matches the control plane node. Switch to
+      # `topology.kubani.io/usage-class: inference` only for a workload that
+      # must share the GPU node (sparky), and then add the matching
+      # toleration below, copied from
       # infrastructure/gitops/apps/vllm/deployment.yaml:
       #
       #   tolerations:
@@ -44,7 +47,7 @@ spec:
       #       value: "true"
       #       effect: "NoSchedule"
       nodeSelector:
-        topology.kubani.io/usage-class: general
+        topology.kubani.io/role: platform
       containers:
         - name: SERVICE_NAME
           # Pin by digest or CI sha tag — never a mutable tag like `latest`

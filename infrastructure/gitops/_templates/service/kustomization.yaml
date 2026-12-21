@@ -4,11 +4,10 @@ kind: Kustomization
 namespace: SERVICE_NAMESPACE
 
 resources:
+  # namespace.yaml is not listed. List it, first, only when the namespace is
+  # new: it declares the Namespace and its default-deny policy.
+  - netpol.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
   - pdb.yaml
-  # netpol.yaml is deliberately not listed here — it belongs under
-  # infrastructure/gitops/infrastructure/networking/ alongside the
-  # namespace's default-deny policy. See netpol.yaml's own header comment
-  # and README.md's checklist.
