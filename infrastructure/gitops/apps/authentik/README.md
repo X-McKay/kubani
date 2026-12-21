@@ -57,10 +57,10 @@ The HelmRelease mounts `authentik-blueprints` through
 `values.blueprints.configMaps`. Authentik instantiates mounted blueprints with
 `blueprints.goauthentik.io/instantiate: "true"`.
 
-`blueprints-configmap.yaml` currently declares:
-- `Kubani FalkorDB Browser` proxy provider and `falkordb` application
-- `Kubani Qdrant` proxy provider and `qdrant` application
-- embedded outpost assignment for both proxy providers
+`blueprints-configmap.yaml` declares the applications, their providers, the
+groups and the embedded outpost's provider list. `just authentik-status`
+prints what Authentik holds, and `.agents/skills/authentik-app/SKILL.md` is
+the procedure for changing it.
 
 Keep proxy-provider state here instead of creating it manually in the Authentik
 UI. Ingresses should only attach Authentik forward-auth middleware after the

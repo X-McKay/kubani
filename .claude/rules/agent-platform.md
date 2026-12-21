@@ -10,20 +10,17 @@ paths:
 
 # Agent Runtime Platform Rules
 
-The durable operating contract for the agent platform. Session handoffs under
-`docs/infrastructure/configuration/agent-runtime-platform-session-handoff-*.md`
-record *state*; this file records what stays true between sessions. When a
-handoff and this file disagree about a rule, this file wins and the handoff
-needs a fix.
+The durable operating contract for the agent platform: what stays true
+between sessions. Current state is read from the cluster and the open pull
+requests, not from a document.
 
 ## Start of a session
 
 1. `just agent state` for Flux, platform pods, Agents, releases, sandboxes and
    open PRs.
 2. `just agent ls` for the release each agent would run.
-3. Read the newest session handoff for in-flight work. Older handoffs and the
-   `/tmp` evidence they cite are historical; if a receipt is absent, say so
-   rather than reconstructing it.
+3. Read the plan for the work in hand under `docs/plans/`. If a receipt or
+   report a plan cites is absent, say so rather than reconstructing it.
 
 Broad functional qualification is **paused**. Do not resume fault campaigns,
 host capture, versioning promotion or benchmarks because an older plan lists
@@ -35,6 +32,7 @@ them as next. The user picks the next item.
   change `just agent sync`, a source tag, `just agent stage`, a PR, Flux,
   `just agent approve`, a separate PR. See
   [agent operations](../../docs/infrastructure/configuration/agent-operations.md).
+  Registering a new agent follows `.agents/skills/agent-onboard/SKILL.md`.
 - A tenant's signer pin is derived from the sync headers of its committed
   Agents (one branch per source repository, bound to its own agents) and
   `check-sync` fails when either copy drifts; never hand-edit it. Every

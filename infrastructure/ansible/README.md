@@ -22,7 +22,9 @@ cp infrastructure/ansible/inventory/group_vars/all.yml.example infrastructure/an
 
 ## Running Playbooks
 
-From the repo root:
+The procedure for a change (the dry run, which recipe restarts what, who
+runs it) is `.agents/skills/host-provision/SKILL.md`. The recipes, from the
+repo root:
 
 ```bash
 just ansible-deps

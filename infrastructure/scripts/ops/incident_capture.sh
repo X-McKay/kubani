@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Capture forensic evidence for a vLLM engine incident before anything is
-# restarted. See .claude/skills/incident-capture/SKILL.md — never restart
+# restarted. See .agents/skills/incident-capture/SKILL.md — never restart
 # first, the 2026-09-25 stall record exists because no stack was captured.
 #
 #   incident_capture.sh <main|fast>
@@ -46,7 +46,20 @@ note "capturing incident evidence for engine=$ENGINE deploy=$DEPLOY into $DIR"
 
 kubectl get pods -n "$NS" -o wide >"$DIR/pods.txt" 2>&1 || note "WARN: kubectl get pods failed"
 
-ENGINE_POD=$(kubectl get pod -n "$NS" -l "app=$DEPLOY" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+# The newest Running pod, else the newest pod of any phase. A Deployment can
+# leave records of pods that never started (UnexpectedAdmissionError after a
+# node restart), and the first item of an unsorted list was one of those: the
+# bundle then held a dead pod's description and no engine log.
+pick_pod() {
+  local pod
+  pod=$(kubectl get pod -n "$NS" -l "app=$1" --field-selector=status.phase=Running \
+    --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}' 2>/dev/null || true)
+  [[ -n "$pod" ]] || pod=$(kubectl get pod -n "$NS" -l "app=$1" \
+    --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}' 2>/dev/null || true)
+  echo "$pod"
+}
+
+ENGINE_POD=$(pick_pod "$DEPLOY")
 if [[ -n "$ENGINE_POD" ]]; then
   kubectl describe pod -n "$NS" "$ENGINE_POD" >"$DIR/engine-describe.txt" 2>&1 || note "WARN: describe engine pod failed"
   kubectl logs -n "$NS" "$ENGINE_POD" --tail=2000 >"$DIR/engine-log.txt" 2>&1 || note "WARN: engine log tail failed"
@@ -57,10 +70,10 @@ if [[ -n "$ENGINE_POD" ]]; then
     note "no previous container for $ENGINE_POD (not crash-restarted, or --previous unavailable)"
   fi
 else
-  note "WARN: no running pod found for app=$DEPLOY"
+  note "WARN: no pod found for app=$DEPLOY"
 fi
 
-BROKER_POD=$(kubectl get pod -n "$NS" -l "app=$BROKER_DEPLOY" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+BROKER_POD=$(pick_pod "$BROKER_DEPLOY")
 if [[ -n "$BROKER_POD" ]]; then
   kubectl logs -n "$NS" "$BROKER_POD" --tail=500 >"$DIR/broker-log.txt" 2>&1 || note "WARN: broker log tail failed"
 else
@@ -106,10 +119,11 @@ kubectl top pods -n "$NS" >"$DIR/top-pods-vllm.txt" 2>&1 || note "WARN: kubectl 
 # --- Draft the troubleshooting record --------------------------------------
 TEMPLATE="docs/troubleshooting/_template.md"
 if [[ -f "$TEMPLATE" ]]; then
-  sed -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" \
-      -e "s/{{TIMESTAMP}}/$TS/g" \
-      -e "s/{{ENGINE}}/$ENGINE/g" \
-      "$TEMPLATE" >"$DIR/record.md"
+  {
+    echo "<!-- Captured $TS for engine $ENGINE (pod ${ENGINE_POD:-none}). Bundle: $DIR -->"
+    echo
+    cat "$TEMPLATE"
+  } >"$DIR/record.md"
 else
   note "WARN: $TEMPLATE not found; record.md not drafted"
 fi

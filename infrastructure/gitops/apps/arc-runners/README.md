@@ -78,7 +78,7 @@ startup change; active jobs need not be restarted.
 
 Runs the zetra release workflow that builds, pushes and (in a later phase)
 signs the images under `registry.almckay.io/platform/`. Plan:
-`docs/plans/ideas/2026-11-10-platform-image-ci-signing.md`, Phase 1. Workflows
+`docs/plans/active/2026-11-10-platform-image-ci-signing.md`, Phase 1. Workflows
 select it with `runs-on: kubani-zetra`, written in the workflow file. At most
 one runner, none idle.
 

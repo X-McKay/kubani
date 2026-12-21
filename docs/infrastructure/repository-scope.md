@@ -1,6 +1,6 @@
 # Repository Scope
 
-This repository is being reduced to an infra-only Kubani codebase.
+This repository is the infra-only Kubani codebase.
 
 ## In Scope
 
@@ -11,7 +11,7 @@ This repository is being reduced to an infra-only Kubani codebase.
 
 ## Out of Scope
 
-These concerns are intentionally moving into separate workstreams and should not return here as source-of-truth application code:
+These concerns live in separate repositories and should not return here as source-of-truth application code:
 
 - runtime and agent source
 - MCP server implementations

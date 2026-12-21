@@ -1,25 +1,18 @@
-# Gateway keys (Phase 3, not staged yet)
+# Gateway keys
 
-This directory is a placeholder. No key material exists here and none should
-be added except through the SOPS workflow described below.
+No key has been issued, and nothing here is applied.
 
-Roadmap Phase 3 (`3.2` in
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`) introduces
-agentgateway virtual keys: one API key per agent/workstream, each with a
-token budget, issued via the `just gateway-key <name>` recipe described in
-the roadmap (section 10.2). That recipe generates a key, encrypts it with
-SOPS straight into this directory as a `<name>.enc.yaml` Secret, and prints
-the kustomize line to add.
+`just gateway-key <name>` generates a key and writes it, encrypted with SOPS,
+to `<name>.enc.yaml` in this directory as the Secret `gateway-key-<name>` in
+`ai-gateway`. It never prints the key. A Secret alone changes nothing: the
+model hostnames (`ai.almckay.io`, `llm.almckay.io`, `llm-fast.almckay.io`,
+`embeddings.almckay.io`) do not check keys, because no `AgentgatewayPolicy`
+with `apiKeyAuthentication` exists. The tailnet is the only gate today.
 
-Until that recipe exists and is run:
+Turning key checks on affects every client of those hostnames at once, so it
+is a plan and an operator decision first, not a routine step. The intended
+design is roadmap 3.2 in
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md`.
 
-- **Never** write a plaintext key, token, or `kind: Secret` manifest in this
-  directory or anywhere else in the repo (see `.claude/rules/secrets.md`).
-- The `ai.almckay.io` listener runs without API-key auth through stage 2.5 of
-  the rollout — the same posture `llm.almckay.io` has today (tailnet-only
-  reachability is the mitigation; see
-  `docs/infrastructure/decisions.md`'s "vLLM API key is deferred" entry).
-- When Phase 3 lands, each key file here must be `.enc.yaml`, referenced from
-  `kustomization.yaml` only after it exists, and verified with
-  `SOPS_AGE_KEY_FILE=age.key sops -d <file>` before it is trusted to contain
-  real ciphertext.
+Never write a plaintext key, token or `kind: Secret` manifest here or
+anywhere else in the repository (`.claude/rules/secrets.md`).

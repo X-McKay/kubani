@@ -1,10 +1,9 @@
 ---
 # Tailscale-to-K3s recovery drop-in for worker nodes.
 #
-# Separate playbook for the same reason as firewall.yml: provision_cluster.yml
-# cannot be limited to a worker (its worker play asserts on k3s_node_token,
-# which is published by the control-plane play via add_host), and its dynamic
-# include_role is invisible to --tags.
+# Separate playbook for the same reason as firewall.yml: provision_cluster.yml's
+# dynamic include_role is invisible to --tags, and a full provisioning run of a
+# worker can restart k3s-agent.
 #
 # The drop-in makes k3s-agent BindsTo tailscaled, so a Tailscale restart also
 # restarts K3s and Flannel re-establishes the pod CIDR routes. Without it, a

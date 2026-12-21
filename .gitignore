@@ -44,7 +44,8 @@ Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
 .playwright-mcp/
-.agents/
+.agents/*
+!.agents/skills/
 .codex/
 .kiro/
 .cursor/

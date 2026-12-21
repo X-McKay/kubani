@@ -8,8 +8,8 @@ metadata:
   annotations:
     # Restarts the pod when a referenced ConfigMap/Secret changes. Without
     # this, `secretKeyRef`/`configMapRef` env vars silently keep the old
-    # value until something else bounces the pod (see the secrets rule's
-    # rotation step 6).
+    # value until something else bounces the pod (see
+    # .agents/skills/sops-secret/references/rotation.md).
     reloader.stakater.com/auto: "true"
 spec:
   # One replica by default: most services here are singletons behind a
@@ -33,9 +33,12 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8080"
     spec:
-      # General platform node (rig0) is the default target. Switch to
-      # `inference` only for a workload that must share the GPU node
-      # (sparky) — and then add the matching toleration below, copied from
+      # The platform node (rig0) is the target for every new service; the
+      # capacity ledger says why. `usage-class: general` is not a substitute:
+      # it also matches the control plane node. Switch to
+      # `topology.kubani.io/usage-class: inference` only for a workload that
+      # must share the GPU node (sparky), and then add the matching
+      # toleration below, copied from
       # infrastructure/gitops/apps/vllm/deployment.yaml:
       #
       #   tolerations:
@@ -44,11 +47,11 @@ spec:
       #       value: "true"
       #       effect: "NoSchedule"
       nodeSelector:
-        topology.kubani.io/usage-class: general
+        topology.kubani.io/role: platform
       containers:
         - name: SERVICE_NAME
           # Pin by digest or CI sha tag — never a mutable tag like `latest`
-          # or a bare `vX.Y`. See rules/gitops.md's image tag rule.
+          # or a bare `vX.Y`. See .agents/skills/gitops-change/references/image-tags.md.
           image: registry.almckay.io/SERVICE_NAME:REPLACE_ME
           ports:
             - containerPort: 8080

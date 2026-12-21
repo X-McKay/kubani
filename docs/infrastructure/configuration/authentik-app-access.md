@@ -16,27 +16,23 @@ This note captures the preferred Authentik pattern for apps exposed by the Kuban
 - Temporal Web uses native OIDC with Authentik.
 - FalkorDB Browser uses Traefik `forwardAuth` with Authentik.
 - Qdrant's HTTP ingress uses Traefik `forwardAuth` with Authentik.
-- Prometheus is not part of the current Authentik app-access surface while the
-  monitoring stack remains scaled down.
+- Prometheus uses Traefik `forwardAuth` with Authentik.
+- OpenShell and the MCP gateway use native OIDC with a public client.
 
 Native OIDC and Traefik `forwardAuth` should be the default patterns for future apps.
 
 ## Authentik Blueprints
 
-- Proxy-backed apps must be added to
-  `infrastructure/gitops/apps/authentik/blueprints-configmap.yaml`.
-- The Authentik HelmRelease mounts `authentik-blueprints` through
-  `values.blueprints.configMaps`, and Authentik instantiates blueprints labeled
-  `blueprints.goauthentik.io/instantiate: "true"`.
-- Do not attach `authentik-auth@kubernetescrd` to an Ingress until the matching
-  proxy provider and outpost assignment are present in the blueprint.
-- Keep the Traefik middleware as a transport integration only. The application,
-  provider, external host, internal host, and outpost membership belong in
-  Authentik.
-- A mounted blueprint is not automatically undone by removing its ConfigMap
-  key. First reconcile a reviewed `state: absent` blueprint in dependency
-  order, verify the objects and discovery endpoint are gone, then remove the
-  file in a follow-up cleanup revision.
+Applications, providers, groups and the outpost's provider list are declared
+in `infrastructure/gitops/apps/authentik/blueprints-configmap.yaml`. The
+Authentik HelmRelease mounts that ConfigMap into the worker, and Authentik
+applies each file by itself when it changes. The Traefik middleware is only
+the transport: the application, the provider, the hostnames and the outpost
+membership belong in Authentik.
+
+How to add, change or remove an application, and how to confirm Authentik
+applied it, is the skill `.agents/skills/authentik-app/SKILL.md`.
+`just authentik-status` prints what Authentik holds.
 
 ## Temporal
 
@@ -90,7 +86,7 @@ surface, record the choice in the service's `auth.md`
 
 The last two rows describe what already exists (`vllm`, `database`, `cache`
 namespaces); the gateway rows apply once agentgateway lands in Phase 2/3 of
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`.
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md`.
 
 ## Auth inventory
 
@@ -109,10 +105,10 @@ not blocked). Planned rows are marked as such and have no live Ingress yet.
 | `auth.almckay.io` | n/a | Authentik itself | — | identity provider; see [Authentik version pin](#authentik-version-pin) |
 | `idp.almckay.io` | n/a | Keycloak itself, realm `agents`; human login brokers to Authentik application `keycloak-agents` (not created until Phase C) | 2026-11-01 | Agent Runtime Platform IdP (spec 3.3). Workloads use the in-cluster Service, not this host |
 | `agents.almckay.io` | Agent / service, agent registry API | none: the service checks Keycloak bearer tokens of realm `agents` itself (audience `agent-registry`) | 2026-11-17 | Tailnet-only; no Authentik forward-auth. Also serves each tenant's session interface at `/v1/tenants/<tenant>/sessions` (same token rules; no hostname of its own). See `docs/infrastructure/configuration/agent-registry.md` |
-| `llm.almckay.io`, `llm-fast.almckay.io`, `embeddings.almckay.io` | Agent / service, LLM API | none today | n/a | Tailnet-only mitigates; move to gateway virtual keys in Phase 2/3 per roadmap section 1 goal 2 |
+| `llm.almckay.io`, `llm-fast.almckay.io`, `embeddings.almckay.io` | Agent / service, LLM API | none today: routes on the `ai` Gateway, which checks no key (confirmed 2026-12-21) | n/a | Tailnet-only mitigates; gateway virtual keys are roadmap 3.2 and not built |
 | `registry.almckay.io` | Service API | Traefik basic auth (`registry-basic-auth` middleware), not Authentik | — | see `infrastructure/gitops/infrastructure/registry/middleware.yaml`; out of scope for the Authentik decision table today |
 | `ntfy.almckay.io` | API clients (phone app, Alertmanager bridge) | ntfy native auth from the `ntfy-auth` Secret: user `al` (admin), user `alertmanager` with a write-only token on `kubani-*`, default access deny-all | 2026-10-01 | Phase 0.2 (roadmap); still tailnet-only; rotation via `ONLY_NTFY=1 make_integration_secrets.sh` (operations/pending-secrets.md) |
-| `ai.almckay.io` | Human / browser + Agent / service, AI gateway | planned: Authentik OIDC (humans) + gateway virtual keys (agents) | n/a | **Planned, Phase 2.** No Ingress exists yet |
+| `ai.almckay.io` | Agent / service, AI gateway | none today: live since 2026-10-01, the `default` failover group, no key checked (confirmed 2026-12-21) | n/a | Tailnet-only mitigates. Planned and not built: Authentik OIDC for people and gateway virtual keys for agents (roadmap 3.1, 3.2) |
 | `mcp.almckay.io` | Human + Agent / service, MCP servers | gateway OAuth with Authentik as provider: application `agentgateway-mcp` (provider `Kubani agentgateway MCP`, public client `kubani-agentgateway-mcp`, PKCE, blueprint `kubani-mcp.yaml`); groups `mcp-users`, `mcp-admin`, `mcp-agents` | n/a (public client, no secret) | Ingress from M1; servers and the gateway JWT policy land in M2 onward (plan `docs/plans/ideas/2026-10-17-mcp-gateway-openshell-tetragon.md`) |
 | `mcp.almckay.io/github/mcp` (upstream credential) | Agent / service, MCP servers | GitHub fine-grained PAT `github-mcp-pat` (read-only: contents, issues, pull requests, actions, metadata; X-McKay repos), injected by the gateway in place of the client's JWT | 2026-10-18 | 90-day expiry: rotate before 2027-01-16 by re-encrypting `apps/ai-gateway/github-mcp-pat.enc.yaml`, then confirm `get_me` through the gateway still answers. MCP M5 |
 | `openshell.almckay.io` | Human in a browser or CLI, OpenShell gateway API | native OIDC validated by the OpenShell gateway: application `openshell` (provider `Kubani OpenShell`, public client `kubani-openshell`, PKCE, blueprint `kubani-openshell.yaml`); roles from groups `openshell-admin`, `openshell-user` | n/a (public client, no secret) | Traefik TLS passthrough (`IngressRouteTCP`); the gateway presents a Let's Encrypt certificate itself. OpenShell O2 (plan `docs/plans/ideas/2026-10-17-mcp-gateway-openshell-tetragon.md`) |
@@ -134,9 +130,8 @@ and `infrastructure/gitops/infrastructure/registry/ingress.yaml`.
   line to add. One key per agent or workstream — never a shared key.
 - **OIDC client secrets** (Grafana, Temporal): rotate in Authentik's admin
   UI, update the corresponding `.enc.yaml` secret (see
-  `docs/infrastructure/configuration/secrets.md` and
-  `.claude/rules/secrets.md`), commit, and reconcile.
-- **Every rotation ends with step 6 of the secrets rule**: restart the
+  `.agents/skills/sops-secret/SKILL.md`), commit, and reconcile.
+- **Every rotation ends with a restart** (`.agents/skills/sops-secret/references/rotation.md`): restart the
   consuming workload. Environment variables sourced from `secretKeyRef` do
   not hot-reload — Flux updating the `Secret` alone leaves the old value
   live in the running pod until it restarts.
@@ -159,13 +154,13 @@ What is known: every `*.almckay.io` hostname resolves via Cloudflare to
 Traefik's ServiceLB on the Tailscale IPs of the cluster nodes, so every
 service in this table is reachable only from the tailnet regardless of
 whatever HTTP-layer auth sits in front of it (see invariant 1 in
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` section 3).
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md` section 3).
 That makes the tailnet ACL the true outer layer for everything in this
 document, including the hosts marked "none today."
 
 What is not known: which devices on the tailnet should reach which ports.
 This question was raised and left open in the May 2026 audit
-(`docs/plans/ideas/2026-05-09-audit-followup.md`) and is still open. The
+(`docs/plans/archive/2026-05-09-audit-followup.md`) and is still open. The
 operator decision required is whether to move from "any tailnet device
 reaches any `*.almckay.io` host" to a scoped ACL that limits, for example,
 which devices can reach `registry.almckay.io`'s push path or the database
@@ -185,17 +180,6 @@ Phase 3.
 
 ## Validation
 
-After changing Authentik proxy blueprints:
-
-```bash
-flux reconcile helmrelease authentik -n auth
-kubectl rollout status deployment/authentik-worker -n auth
-```
-
-Unauthenticated browser routes should redirect to Authentik login, not return an
-outpost 404:
-
-```bash
-curl -skL -o /dev/null -w '%{http_code} %{url_effective}\n' https://falkordb.almckay.io/
-curl -skL -o /dev/null -w '%{http_code} %{url_effective}\n' https://qdrant.almckay.io/
-```
+`just authentik-status` shows each blueprint's status, each application and
+the providers the outpost serves. The checks after a change are in the
+"Verify" section of `.agents/skills/authentik-app/SKILL.md`.

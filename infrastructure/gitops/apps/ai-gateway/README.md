@@ -1,15 +1,10 @@
-# ai-gateway (agentgateway) — staged, not wired into Flux
+# ai-gateway (agentgateway)
 
-NOT WIRED INTO FLUX. Enable stage by stage per
-`docs/infrastructure/configuration/ai-gateway.md`, which is the routing
-decision (roadmap 2.0) this directory implements.
-
-The Flux sources (`infrastructure/gitops/infrastructure/sources/agentgateway.yaml`)
-are already listed in that directory's kustomization, so the chart artifacts
-are pulled and ready. Nothing in this directory reaches the cluster until a
-maintainer adds `- ai-gateway/` to
-`infrastructure/gitops/apps/kustomization.yaml`. That is a one-line,
-reversible edit; until it lands, everything here is inert YAML.
+Live: `infrastructure/gitops/apps/kustomization.yaml` lists this directory
+and the `apps` Flux Kustomization applies it. It implements the routing
+decision in `docs/infrastructure/configuration/ai-gateway.md` (roadmap 2.0).
+The stage sections below record how the gateway was brought up; putting a
+new model behind it is `.agents/skills/gateway-onboard/SKILL.md`.
 
 ## Verified 2026-09-30
 

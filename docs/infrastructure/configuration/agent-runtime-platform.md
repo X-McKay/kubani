@@ -221,9 +221,8 @@ checks behind it and the evidence. Reports never carry token material.
 Before a run: the conformance AgentRelease must be approved
 (`apps/agents/tenant-test/conformance/`), `CONFORMANCE_RELEASE` in the Job set
 to its name, and the Job image bumped to a session-runner build that includes
-the harness. Record each run's report under
-`docs/infrastructure/configuration/` next to the Phase A qualification
-([Phase B qualification](agent-runtime-platform-phase-b-qualification.md)).
+the harness. Keep each run's report outside the repository, for example
+under `~/kubani-evidence/agent-platform/`.
 
 ## Deviations from the specification text
 
@@ -253,35 +252,13 @@ re-check) and Rule 4. A pod whose release stops
 being ready can no longer be re-attested. That fails safe, because the APS
 also denies it, but watch for it in T2a.
 
-## Tests run for this change
-
-- `kyverno test infrastructure/gitops/infrastructure/kyverno/tests` with the
-  CLI built from Kyverno v1.19.2: 24 tests pass (47 before Rule 1 moved out; the CLI counted each row twice while the policy had a verifyImages rule, and the unique results are unchanged). Covered: the valid pod
-  (`privileged` omitted and `false`), extra container, changed init image,
-  added `hostPath` volume, wrong `serviceAccountName`, missing sandbox label,
-  `automountServiceAccountToken` true and omitted, `runtimeClassName` omitted,
-  `hostNetwork: true`, `privileged: true`, changed agent command, release
-  unapproved or drifted, policy-digest mismatch, agent-label mismatch, and
-  the ephemeral-container attach. Rule 1 (signatures) needs a registry and is
-  covered only on the cluster (T9b). Inverting the expectations makes the
-  suite fail, so the cases do discriminate.
-- `kustomize build` of every touched root as committed, and of the whole
-  infrastructure tree with every stage uncommented; `kubeconform -strict`
-  (Kubernetes 1.34 schemas plus the Flux and Kyverno CRD schemas) on the
-  result.
-- `helm template` of the kata-deploy values has **not** been run: the chart
-  tarball could not be downloaded in the authoring environment. Run it
-  before A1:
-  `helm template kata-deploy oci://ghcr.io/kata-containers/kata-deploy-charts/kata-deploy --version 4.3.1 -n kube-system -f <values from helmrelease.yaml> | yq 'select(.kind == "RuntimeClass")'`.
-
 ## Spec 17.3: confirm on the cluster before Phase A
 
 Each item is closed with the test ID and date in the auth inventory
 (`authentik-app-access.md`).
 
-The first Phase A run (2026-10-31, rig0) is recorded in
-[agent-runtime-platform-phase-a-qualification.md](agent-runtime-platform-phase-a-qualification.md):
-T1, T2a, T3 and T28 passed. That run closes these items for rig0: `/dev/kvm`,
+The first Phase A run (2026-10-31, rig0) passed T1, T2a, T3 and T28. That run
+closes these items for rig0: `/dev/kvm`,
 the rotated projected token, and kube-router chain format with
 `sync-frequency=5s`.
 
@@ -296,7 +273,7 @@ the rotated projected token, and kube-router chain format with
 | `preserveToken: true` forwards `Authorization` to ext_authz; APS headers apply last | Capture at the MCP server | T7, T8, T12 |
 | Access log carries `agent.decision_id` and `llm.tokens_*`, including on errors | Inspect the OTLP stream at the APS settlement receiver | T13, T13b |
 | `llm.requestModel` after `URLRewrite`; `openai.model` override; per-route `max_tokens` pin | Gateway policy evaluation with a mismatched model | T7 |
-| `jwt.realm_access.roles` nested-claim syntax | Allowed and forbidden tool by role | **Proven 2026-11-05** (Phase B doc, MCP route section); T19 covers the alternation |
+| `jwt.realm_access.roles` nested-claim syntax | Allowed and forbidden tool by role | **Proven 2026-11-05**; T19 covers the alternation |
 | `AgentgatewayParameters.spec.service` accepts a fixed `clusterIP` | Create the `agents` Gateway; `kubectl get svc agents -n ai-gateway` | T27 (address reachable), T1 |
 | Boot latency, memory per sandbox, per-boundary overhead per node type; whether 160Mi overhead holds | Measurements | T29 |
 | Kyverno `pattern` with a label-derived `serviceAccountName` | **Confirmed with the v1.19.2 CLI** (wrong SA fails at `/spec/serviceAccountName`, valid passes); repeat on the cluster | T22 |

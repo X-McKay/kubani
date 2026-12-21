@@ -52,10 +52,10 @@ DOCS_ROOTS = (REPO / "docs", REPO / ".claude", GITOPS)
 DOMAIN = "almckay.io"
 HOST_RE = re.compile(rf"\b([a-z0-9][a-z0-9-]*\.{re.escape(DOMAIN)})\b")
 
-# Narrative documents: audits record a moment in time, and plans discuss things
-# that do not exist yet or no longer do. Neither claims to describe current
-# state, so drift in them is expected rather than a finding.
-HISTORICAL_PATH_MARKERS = ("/docs/reviews/", "/docs/plans/")
+# Narrative documents: plans discuss things that do not exist yet or no longer
+# do. They do not claim to describe current state, so drift in them is expected
+# rather than a finding.
+HISTORICAL_PATH_MARKERS = ("/docs/plans/",)
 
 # Generic stand-ins used in how-to examples ("create an Ingress for
 # myapp.almckay.io"). Deliberately a short, explicit list rather than a fuzzy

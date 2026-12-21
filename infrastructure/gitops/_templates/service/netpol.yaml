@@ -1,20 +1,23 @@
-# The namespace-level default-deny-ingress policy is NOT in this file. It
-# is added once per namespace under
-# infrastructure/gitops/infrastructure/networking/netpol-SERVICE_NAMESPACE.yaml
-# (see netpol-vllm.yaml for the shape: default-deny-ingress with an empty
-# podSelector, plus the namespace's shared allow rules). Add that file, or
-# a rule to an existing one, the first time a service lands in a namespace
-# — every later service in the same namespace reuses it.
+# The allow rules specific to SERVICE_NAME: Traefik ingress, Prometheus
+# scrape, DNS egress and same-namespace traffic. Add a rule per
+# cross-namespace path this service needs (broker -> engine, gateway ->
+# backend, and so on) and delete the ones it does not use.
 #
-# This file carries the allow rules specific to SERVICE_NAME: Traefik
-# ingress, Prometheus scrape, DNS egress, and same-namespace traffic. Add a
-# rule per cross-namespace path this service actually needs (broker ->
-# engine, gateway -> backend, etc.) and delete the ones you don't use.
+# Every name starts with the service's name. A namespace's shared policies
+# are called allow-traefik-ingress, allow-dns-egress and so on; a policy here
+# with one of those names would replace the shared one and cut off every
+# other service in the namespace.
+#
+# The namespace's default-deny-ingress policy is not in this file. An
+# existing namespace already has one. A new namespace gets it from
+# namespace.yaml in this directory: the Namespace and its policies have to be
+# in the same Flux Kustomization, because a policy for a namespace that does
+# not exist yet fails the whole reconciliation.
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-traefik-ingress
+  name: SERVICE_NAME-allow-traefik-ingress
   namespace: SERVICE_NAMESPACE
 spec:
   podSelector:
@@ -34,7 +37,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-monitoring-scrape
+  name: SERVICE_NAME-allow-monitoring-scrape
   namespace: SERVICE_NAMESPACE
 spec:
   podSelector:
@@ -54,7 +57,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-dns-egress
+  name: SERVICE_NAME-allow-dns-egress
   namespace: SERVICE_NAMESPACE
 spec:
   podSelector:
@@ -79,7 +82,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-same-namespace
+  name: SERVICE_NAME-allow-same-namespace
   namespace: SERVICE_NAMESPACE
 spec:
   podSelector:

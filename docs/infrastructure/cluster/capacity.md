@@ -129,5 +129,5 @@ starting estimate to an observed one.
   capacity ledger check as a mandatory change-record field
 - [Node maintenance](../operations/node-maintenance.md) — what runs on
   each node and what a drain does to it
-- `docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` sections
+- `docs/plans/active/2026-09-29-inference-platform-roadmap.md` sections
   9.2–9.3 — the source rollout-time figures this ledger was seeded from

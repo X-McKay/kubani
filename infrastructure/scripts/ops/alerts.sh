@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Print active Alertmanager alerts and silences. Part of Phase 0 monitoring
-# (docs/plans/ideas/2026-09-29-inference-platform-roadmap.md section 0.2).
+# (docs/plans/active/2026-09-29-inference-platform-roadmap.md section 0.2).
 #
 #   alerts.sh
 #

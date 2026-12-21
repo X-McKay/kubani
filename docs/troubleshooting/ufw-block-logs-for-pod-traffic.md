@@ -9,8 +9,7 @@ policy on this evidence. See [What actually causes the DNS
 symptoms](#what-actually-causes-the-dns-symptoms) below for where to look instead.
 
 This page exists because one investigation already reasoned from these records to the wrong
-conclusion (`docs/plans/active/2026-08-09-cni-ufw-firewall-investigation.md`). Read on before
-repeating it.
+conclusion. Read on before repeating it.
 
 ---
 

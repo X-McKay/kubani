@@ -7,8 +7,9 @@ boundary is enforced. Boundary last changed 2026-11-02.
 
 | Layer | File | Decides |
 |---|---|---|
-| Pre-bash hook | `.claude/hooks/pre-bash.sh` (tests: `bash .claude/hooks/test-pre-bash.sh`) | Hard blocks. Runs in every permission mode, ignores allow rules. |
-| Permission rules | `.claude/settings.json` (`permissions.allow` / `deny`) | Which commands run without a prompt; deny rules block before anything else. |
+| Pre-bash hook | `.claude/hooks/pre-bash.sh` (tests: `bash .claude/hooks/test-pre-bash.sh`, also run by `just test` and CI) | Hard blocks. Runs in every permission mode, ignores allow rules. |
+| Post-edit hook | `.claude/hooks/post-edit.sh` | Never blocks. Reports a YAML or JSON syntax error, or an unencrypted Secret, in the file Claude just wrote. |
+| Permission rules | `.claude/settings.json` (`permissions.allow` / `deny`) | Which commands run without a prompt; deny rules block before anything else, including any read of `age.key`. |
 | Auto-mode classifier | `/etc/claude-code/managed-settings.d/50-kubani-automode.json` on rig0 (`autoMode`) | Judgement calls in auto mode for anything the rules above don't settle. |
 
 Remote Control sessions load the hook and settings from the **main checkout**

@@ -21,6 +21,9 @@ service did. Pick the row, don't invent a new mechanism.
 | Service to service inside the cluster | Any | NetworkPolicy plus the service's native auth; never the human SSO | netpol + app config |
 | TCP protocols (Postgres, Redis, FalkorDB) | Databases | Private network and native credentials; tailnet ACL is the outer layer | SOPS secrets, Tailscale ACL |
 
+The LLM API row is the decision, not the present state: the model hostnames
+check no key yet. See the Gotchas of `.agents/skills/gateway-onboard/SKILL.md`.
+
 Full context and the per-service examples (Grafana, Temporal, FalkorDB,
 Qdrant) live in
 `docs/infrastructure/configuration/authentik-app-access.md`. This table is
@@ -34,7 +37,7 @@ truth and this file should be updated to match.
   same rule as every other credential (`.claude/rules/secrets.md`). A key
   that only ever needs to exist inside the cluster still goes through SOPS;
   "it's just for one agent" is not an exception.
-- **Rotation follows `.claude/rules/secrets.md` step 6**: after rotating a
+- **Rotation follows `.agents/skills/sops-secret/references/rotation.md`**: after rotating a
   gateway key or an OIDC client secret, restart the consuming workload.
   Env vars sourced from `secretKeyRef` do not hot-reload — Flux updating the
   Secret alone leaves the old value live in the running pod.
@@ -46,9 +49,9 @@ truth and this file should be updated to match.
   policies.
 - **The tailnet ACL is the outer layer.** Every mechanism above assumes
   `*.almckay.io` is reachable only over the tailnet (see
-  `.claude/CLAUDE.md` invariants); it is not a substitute for per-surface
+  `AGENTS.md` invariants); it is not a substitute for per-surface
   auth, but it is what keeps a misconfigured or not-yet-authenticated
   service from being internet-reachable in the meantime.
-- Adding a model, MCP backend, or agent identity behind the gateway: follow
-  `.claude/skills/gateway-onboard/SKILL.md`. Adding or changing an Authentik
-  application: follow `.claude/skills/authentik-app/SKILL.md`.
+- Putting a model behind the gateway: follow
+  `.agents/skills/gateway-onboard/SKILL.md`. Adding or changing an Authentik
+  application: follow `.agents/skills/authentik-app/SKILL.md`.

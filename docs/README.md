@@ -1,6 +1,6 @@
 # Kubani Documentation
 
-This documentation tree is now focused on operating the cluster and maintaining the infrastructure repository.
+Documentation for operating the cluster and maintaining this repository.
 
 ## Start Here
 
@@ -14,3 +14,4 @@ This documentation tree is now focused on operating the cluster and maintaining 
 - [Configuration Guides](infrastructure/configuration/)
 - [GitOps Guides](infrastructure/gitops/)
 - [Operations Runbooks](infrastructure/operations/)
+- [Plans](plans/) — `ideas/`, `active/`, `archive/`

@@ -83,69 +83,10 @@ spec:
 
 ## Using SOPS
 
-### Encrypting a Secret
-
-Create a plain Kubernetes secret:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: postgresql-credentials
-  namespace: database
-type: Opaque
-stringData:
-  postgres-password: supersecret123
-  username: myapp
-  password: myapppassword
-```
-
-Encrypt it with SOPS:
-
-```bash
-sops --encrypt secret.yaml > secret.enc.yaml
-```
-
-The encrypted file will have:
-- Readable metadata (apiVersion, kind, metadata.name, etc.)
-- Encrypted data fields
-- SOPS metadata section with encryption details
-
-### Editing Encrypted Secrets
-
-Edit an encrypted secret in place:
-
-```bash
-sops secret.enc.yaml
-```
-
-SOPS will:
-1. Decrypt the file
-2. Open it in your editor
-3. Re-encrypt it when you save and exit
-
-### Decrypting for Viewing
-
-View a decrypted secret without editing:
-
-```bash
-sops --decrypt secret.enc.yaml
-```
-
-### Rotating Keys
-
-If you need to rotate your age key:
-
-1. Generate a new age key pair
-2. Update `.sops.yaml` with the new public key
-3. Re-encrypt all secrets with the new key:
-
-```bash
-sops updatekeys secret.enc.yaml
-```
-
-4. Update the `sops-age` secret in your cluster with the new private key
-5. Commit the re-encrypted secrets to Git
+Creating, changing, reading and rotating a Secret follow
+`.agents/skills/sops-secret/SKILL.md`. The plaintext is staged outside the
+repository; a plain Secret manifest is never written inside it. Rotating the
+age key is in `docs/infrastructure/configuration/secrets.md`.
 
 ## File Naming Convention
 

@@ -173,108 +173,19 @@ creation_rules:
 - Easy to review changes in pull requests
 - Tools can still parse the file structure
 
-### 2. Create a Kubernetes Secret
+### 2. Create, encrypt and commit a Secret
 
-Write the plain Secret manifest **outside** the repository, so that the
-plaintext can never be committed. Name the file `secret.enc.yaml`: the creation
-rule in `.sops.yaml` matches on the input file's name, and SOPS refuses a file
-it has no rule for.
-
-```bash
-staged=$(mktemp -d)
-"${EDITOR:-vi}" "$staged/secret.enc.yaml"
-```
-
-```yaml
-# Example contents of $staged/secret.enc.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: postgresql-credentials
-  namespace: database
-type: Opaque
-stringData:
-  postgres-password: <generated value>
-  username: myapp
-  password: <generated value>
-  database: myapp
-```
-
-### 3. Encrypt the Secret
-
-Encrypt it into place. Run this from the repository root: SOPS looks for
-`.sops.yaml` from the working directory.
-
-```bash
-SOPS_AGE_KEY_FILE=age.key sops --encrypt "$staged/secret.enc.yaml" \
-  > infrastructure/gitops/apps/postgresql/secret.enc.yaml
-```
-
-**Encrypted Output Example**:
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-    name: postgresql-credentials
-    namespace: database
-type: Opaque
-stringData:
-    postgres-password: ENC[AES256_GCM,data:8h3j2k1...,iv:...,tag:...,type:str]
-    username: ENC[AES256_GCM,data:m4y5a6p...,iv:...,tag:...,type:str]
-    password: ENC[AES256_GCM,data:p7a8s9s...,iv:...,tag:...,type:str]
-    database: ENC[AES256_GCM,data:d1a2t3a...,iv:...,tag:...,type:str]
-sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
-    age:
-        - recipient: age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
-          enc: |
-            -----BEGIN AGE ENCRYPTED FILE-----
-            ...
-            -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2024-12-04T10:30:00Z"
-    mac: ENC[AES256_GCM,data:...,iv:...,tag:...,type:str]
-    pgp: []
-    version: 3.8.1
-```
-
-**Notice**:
-- Metadata fields are readable (apiVersion, kind, metadata)
-- Only stringData values are encrypted
-- SOPS metadata section contains encryption details
-
-### 4. Delete the Plain Secret
-
-**IMPORTANT**: Never commit unencrypted secrets to Git! The plaintext was
-written outside the repository; remove it once the encrypted file exists.
-
-```bash
-# Remove the plaintext
-shred -u "$staged/secret.enc.yaml"
-
-# Check that the committed file is encrypted
-grep -c 'ENC\[' infrastructure/gitops/apps/postgresql/secret.enc.yaml
-```
-
-### 5. Commit to Git
-
-```bash
-# Add encrypted secret and SOPS config
-git add infrastructure/gitops/apps/postgresql/secret.enc.yaml .sops.yaml
-
-# Commit with descriptive message
-git commit -m "Add encrypted PostgreSQL credentials"
-
-# Push to repository
-git push
-```
+The steps are in `.agents/skills/sops-secret/SKILL.md`, under "Add a
+Secret": the plaintext is staged outside the repository in a file named
+`secret.enc.yaml`, encrypted into place from the repository root, and
+removed. In the encrypted file the metadata and key names stay readable,
+each value under `stringData` becomes `ENC[AES256_GCM,...]`, and a `sops:`
+block records the age recipient and a MAC over the whole file.
 
 ### Creating Secrets for Each Service
 
-There is no generator script. Each service's secret is created with steps 2 to
-5 above, one file at a time:
+There is no generator script. Each service's secret is created one file at a
+time:
 
 1. Generate each value yourself, alphanumeric only, for example
    `openssl rand -hex 24`. Some consumers word-split their config, so shell
@@ -289,73 +200,17 @@ There is no generator script. Each service's secret is created with steps 2 to
 
 The secrets the platform needs are PostgreSQL, Redis, Authentik and the
 Cloudflare API token for cert-manager. Rotation, including the restart the
-consuming workload needs afterwards, is in `.claude/rules/secrets.md`.
+consuming workload needs afterwards, is in
+`.agents/skills/sops-secret/references/rotation.md`.
 
 ## Editing Encrypted Secrets
 
-SOPS provides a convenient way to edit encrypted secrets in place without manually decrypting and re-encrypting.
-
-### Edit in Place
-
-```bash
-# Edit encrypted secret
-sops infrastructure/gitops/apps/postgresql/secret.enc.yaml
-```
-
-**What Happens**:
-1. SOPS decrypts the file using your age private key
-2. Opens the decrypted content in your default editor (set via `$EDITOR`)
-3. When you save and exit, SOPS re-encrypts the file automatically
-4. The encrypted file is updated with your changes
-
-### Set Your Editor
-
-```bash
-# Set default editor (add to ~/.bashrc or ~/.zshrc)
-export EDITOR=vim        # or nano, emacs, code, etc.
-
-# For VS Code
-export EDITOR="code --wait"
-
-# For Sublime Text
-export EDITOR="subl --wait"
-```
-
-### View Without Editing
-
-To view a decrypted secret without editing:
-
-```bash
-# Decrypt and display
-sops --decrypt infrastructure/gitops/apps/postgresql/secret.enc.yaml
-
-# Decrypt and pipe to less
-sops --decrypt infrastructure/gitops/apps/postgresql/secret.enc.yaml | less
-
-# Extract specific field
-sops --decrypt --extract '["stringData"]["postgres-password"]' \
-  infrastructure/gitops/apps/postgresql/secret.enc.yaml
-```
-
-### Edit Specific Fields
-
-```bash
-# Set a specific field value
-sops --set '["stringData"]["postgres-password"] "newpassword123"' \
-  infrastructure/gitops/apps/postgresql/secret.enc.yaml
-```
-
-### Validate After Editing
-
-After editing, validate the secret is still valid:
-
-```bash
-# Validate YAML syntax
-sops --decrypt infrastructure/gitops/apps/postgresql/secret.enc.yaml | kubectl apply --dry-run=client -f -
-
-# Check if decryption works
-sops --decrypt infrastructure/gitops/apps/postgresql/secret.enc.yaml > /dev/null && echo "[OK] Valid"
-```
+`SOPS_AGE_KEY_FILE=age.key sops <file>` decrypts the file into `$EDITOR` and
+encrypts it again on save. Changing one key without an editor, checking a
+file, and reading a value without displaying it are in
+`.agents/skills/sops-secret/SKILL.md` and its
+`references/read-a-value.md`. Never edit an encrypted file as text: the MAC
+covers every value, and the file stops decrypting.
 
 ## Credential Rotation
 
@@ -369,105 +224,19 @@ Regular credential rotation is a security best practice. This section covers pro
 - Annually for age encryption keys
 
 **Immediate Rotation Required**:
-- Suspected credential compromise
+- Suspected credential compromise. Follow
+  `.agents/skills/secret-leak-response/SKILL.md`: it says what to stop, who
+  revokes what first, and what is cleaned up afterwards.
 - Employee/contractor offboarding
 - Security incident or breach
 - Compliance requirements
 
 ### Rotating Service Credentials
 
-#### PostgreSQL Password Rotation
-
-1. **Generate new password**:
-```python
-from cluster_manager.secrets import generate_secure_password
-new_password = generate_secure_password()
-print(new_password)
-```
-
-2. **Update encrypted secret**:
-```bash
-# Edit the secret
-sops infrastructure/gitops/apps/postgresql/secret.enc.yaml
-
-# Update the password field, save and exit
-```
-
-3. **Commit the change**:
-```bash
-git add infrastructure/gitops/apps/postgresql/secret.enc.yaml
-git commit -m "Rotate PostgreSQL password"
-git push
-```
-
-4. **Wait for Flux to apply** (or force reconciliation):
-```bash
-# Force Flux to reconcile immediately
-flux reconcile kustomization apps --with-source
-```
-
-5. **Restart PostgreSQL pods** to pick up new secret:
-```bash
-kubectl rollout restart statefulset/postgresql -n database
-```
-
-6. **Update dependent services** (e.g., Authentik):
-```bash
-# Update Authentik's database password
-sops infrastructure/gitops/apps/authentik/secret.enc.yaml
-# Update postgres-password field to match new PostgreSQL password
-
-# Commit and push
-git add infrastructure/gitops/apps/authentik/secret.enc.yaml
-git commit -m "Update Authentik database password"
-git push
-
-# Restart Authentik
-kubectl rollout restart deployment/authentik -n auth
-```
-
-#### Redis Password Rotation
-
-1. **Update encrypted secret**:
-```bash
-sops infrastructure/gitops/apps/redis/secret.enc.yaml
-# Update redis-password field
-```
-
-2. **Commit and push**:
-```bash
-git add infrastructure/gitops/apps/redis/secret.enc.yaml
-git commit -m "Rotate Redis password"
-git push
-```
-
-3. **Restart Redis**:
-```bash
-kubectl rollout restart statefulset/redis-master -n cache
-```
-
-4. **Update client applications** with new password
-
-#### Cloudflare API Token Rotation
-
-1. **Generate new token in Cloudflare**:
-   - Log in to Cloudflare dashboard
-   - Go to My Profile → API Tokens
-   - Create new token with Zone:DNS:Edit permissions
-   - Copy the new token
-
-2. **Update encrypted secret**:
-```bash
-sops infrastructure/gitops/infrastructure/cert-manager/cloudflare-secret.enc.yaml
-# Update api-token field
-```
-
-3. **Commit and push**:
-```bash
-git add infrastructure/gitops/infrastructure/cert-manager/cloudflare-secret.enc.yaml
-git commit -m "Rotate Cloudflare API token"
-git push
-```
+Follow `.agents/skills/sops-secret/references/rotation.md`. It
+says, by kind of credential, what has to change besides the encrypted file,
+which files hold the same value, what restarts and how, and how to verify
+that the old value is refused.
 
 #### Registry Basic Auth Rotation
 
@@ -495,11 +264,6 @@ git push
 ```
 
 If a registry secret is superseded before the first push, rewrite the local commit history before publishing so the obsolete credential never leaves local history.
-
-4. **Restart cert-manager** (optional, it will pick up changes automatically):
-```bash
-kubectl rollout restart deployment/cert-manager -n cert-manager
-```
 
 ### Rotating Age Encryption Keys
 
@@ -951,8 +715,8 @@ Follow these best practices to maintain secure secrets management.
 
 4. **Scan for leaked secrets**
    ```bash
-   # Use tools like gitleaks or trufflehog
-   gitleaks detect --source . --verbose
+   # Whole history. --redact keeps the values out of the output.
+   gitleaks git --redact -v
    ```
 
 ### Kubernetes Security

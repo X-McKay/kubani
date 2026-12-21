@@ -20,7 +20,7 @@ token, inter-token latency, decode and aggregate throughput, sleep/wake
 latency, and stability under sustained load.
 
 Claude runs this through the `inference-release` skill
-(`.claude/skills/inference-release/SKILL.md`).
+(`.agents/skills/inference-release/SKILL.md`).
 
 ## Tooling
 
@@ -92,87 +92,51 @@ threshold, re-run the candidate before deciding.
 
 ## The process
 
-### 1. Change record
+The steps, in order, are the skill
+`.agents/skills/inference-release/SKILL.md`: change record, preflight,
+baseline, one stage through GitOps, measure, decide, record. Its reference
+has the gate, the soak and the rollback for each kind of change. What
+follows is the reasoning the steps rest on.
 
-Copy the template below to `docs/infrastructure/inference/releases/YYYY-MM-DD-<change>.md`.
-Before touching anything, state what changes, why, the expected effect, the
-rollback, and the stages.
-
-**Change one variable per stage.** An image bump and a kernel-backend change go
-in separately, each measured against the previous stage's result. Otherwise a
+**One variable per stage.** An image bump and a kernel-backend change go in
+separately, each measured against the previous stage's result. Otherwise a
 regression cannot be attributed to either one.
 
-### 2. Preflight the candidate (no production impact)
+**The preflight is what shows a flag exists.** Upstream documentation says
+what a flag does; only the preflight shows whether this build of the image
+includes it. It must fail on a crash of the CLI itself: `image_preflight.sh`
+once reported every flag "NOT FOUND" when `vllm serve --help` crashed on an
+import error, which reads like a healthy image that lacks the flags. The
+preflight also leaves the image cached on the node, so neither the rollout
+nor a rollback waits on a pull of several gigabytes.
 
-- Confirm the tag exists for arm64 **and** the right CUDA variant. The node
-  is a GB10: `aarch64`, sm_121. The `-aarch64-cu129` and `-aarch64` (cu130)
-  tag families are not interchangeable — `v0.30.0-aarch64-cu129` fails to
-  even import (`torch 2.14.0+cu130` paired with `torchvision 0.28.0+cu129`
-  raises `torchvision::nms does not exist`), while `v0.30.0-aarch64` (CUDA
-  13) is the tag that both starts and unlocks FlashInfer GDN prefill on
-  SM12x. Check the tag's CUDA variant against what the model card recommends
-  before preflighting it, not after.
-- `just inference-preflight <image> --module <optional pkg> --flag --<flag>=<value>`
-  for every new flag, choice and optional package. Upstream docs describe
-  what a flag does, but only a preflight shows whether this particular image
-  build actually includes it.
-- **The preflight must fail loudly on a CLI crash.** `image_preflight.sh`
-  used to report every flag "NOT FOUND" when `vllm serve --help` itself
-  crashed (the cu129/cu130 import failure above is exactly such a crash) —
-  indistinguishable from a healthy image that simply lacks the flag. A
-  non-zero exit from `vllm serve --help` is a preflight failure on its own,
-  before any flag is checked.
-- The preflight leaves the image cached on the node, so both the rollout and a
-  rollback avoid a multi-GB pull.
+**The CUDA variant of a tag matters on this node.** It is a GB10: `aarch64`,
+sm_121. `v0.30.0-aarch64-cu129` fails on import (`torch 2.14.0+cu130` with
+`torchvision 0.28.0+cu129` raises `torchvision::nms does not exist`), while
+`v0.30.0-aarch64` (CUDA 13) starts and enables FlashInfer GDN prefill.
 
-### 3. Baseline
+**The fast model is the canary for an image, and for nothing else.** It
+shares the image and the sleep mode with the main model. It runs
+`--enforce-eager` and is dense, so it proves nothing about MoE kernels, CUDA
+graphs or FP8 KV.
 
-- Needed when the profile has no `BASELINE`, or its baseline was taken on a
-  different image, flags or config than what is running now. Compare
-  `meta.image` and `meta.args` to decide.
-- Run on the current production config, and make sure no other GPU work is
-  running (fine-tuning, the other engine under load):
-  `just inference-bench <profile> baseline-<desc>`
-- Promote it with `just inference-promote <profile> <result>`.
+**The main model changes in a window.** Its Deployment uses `Recreate`, and a
+restart is about five minutes of weight load and kernel compile.
 
-### 4. Stage the rollout: fast model first, then main
+**A drift run is the same benchmark with no change behind it.** Run it after
+any change that touches the inference node (driver, K3s, GPU operator,
+kernel), when users report slowness, and monthly otherwise as
+`just inference-bench main drift-YYYYMM`. It is never promoted. A host change
+also calls for `just drift`, which finds the stale fact in the capacity
+ledger or a troubleshooting page that a benchmark cannot.
 
-- **Image changes** go to the `fast` profile first. It shares the image and
-  sleep mode with the main model, which makes it a cheap canary for image
-  pulls, startup, and sleep/wake. It runs `--enforce-eager` and is dense, so
-  it proves nothing about MoE kernels, CUDA graphs, or FP8 KV.
-- **Main-model changes** happen in a maintenance window: announce it, and
-  expect about 5 minutes of downtime per restart (Recreate strategy, weight
-  load plus kernel compile).
-- Deploy through GitOps: one commit per stage, with the prior value in the
-  commit message. After Flux applies it, wait for the pod to be Ready and one
-  real completion to succeed before benchmarking.
-- If you need to recover a wedged engine, delete the pod. Never use
-  `rollout restart`, which Flux reverts mid-load (see
-  `docs/troubleshooting/vllm-main-engine-hang-gb10.md`).
-
-### 5. Measure and decide
-
-```bash
-just inference-bench <profile> candidate-<desc>
-just inference-compare <profile> docs/infrastructure/inference/benchmarks/<profile>/<result>.json
-```
-
-| Verdict | Action |
-|---|---|
-| PASS | Keep it. Promote the result to be the new baseline, and record it in the change record. |
-| WARN | The operator decides. Write down why in the change record before promoting. |
-| FAIL | Revert the stage's commit, confirm the rollback with a real completion, and record what failed. |
-
-Paste the `compare` output and the verdict into the change record, and commit
-the result JSON files along with it.
-
-### 5a. Write the model release manifest
+## The model release manifest
 
 The agent registry knows each model release by a reviewed manifest,
-`infrastructure/registry/models/<engine>/<name>.yaml`. The step sits after
-promotion of a benchmark result (the manifest names the promoted result as its
-evidence) and before the change that moves the engine:
+`infrastructure/registry/models/<engine>/<name>.yaml`. It is written in the
+change that moves the engine, after the Deployment is edited, because the
+feed does not render otherwise. As its evidence it names the profile's
+baseline at that moment, unless `--benchmark` names another result:
 
 ```bash
 just inference-manifest --engine <main|fast> --name <name>
@@ -188,25 +152,6 @@ that moves the engine, set `release: <name>` on the engine's entry in
 A change to an engine's image or served name does not render without a new
 manifest: `registry_feed.py render` fails naming the engine. See
 `infrastructure/registry/models/README.md`.
-
-### 6. Watch for degradation after release
-
-Re-run the benchmark and compare against the current baseline:
-
-- after any cluster change that touches the inference node (driver, K3s, GPU
-  operator, kernel);
-- when users report slowness;
-- monthly otherwise, as `just inference-bench main drift-YYYYMM`.
-
-Any host change on the inference node — driver, DGX OS, kernel — also
-triggers a `just drift` run, not just an inference-bench one: a host
-update is exactly the kind of change that leaves a stale fact in
-`docs/infrastructure/cluster/capacity.md` or a troubleshooting doc without
-touching a single manifest, which `just inference-bench` cannot catch and
-`just drift` is built for.
-
-Drift runs are never promoted. If one shows a WARN or FAIL, the platform has
-changed underneath the deployment, and that needs investigating.
 
 ## Change record template
 

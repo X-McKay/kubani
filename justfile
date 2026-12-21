@@ -5,6 +5,16 @@ set positional-arguments
 inventory_file := "infrastructure/ansible/inventory/hosts.yml"
 ansible_dir := "infrastructure/ansible"
 
+# .mise.toml sets these three, but only in a shell where mise is active and has
+# been told to trust this checkout; a new worktree and most agent shells are
+# neither. Without them uv builds the environment on the newest Python it
+# finds, where ansible-lint refuses ansible-core 2.18, and the playbooks cannot
+# find their roles and collections. infrastructure/ansible/ansible.cfg is not
+# read: the recipes run from the repository root.
+export UV_PYTHON := env_var_or_default("UV_PYTHON", "3.12")
+export ANSIBLE_ROLES_PATH := env_var_or_default("ANSIBLE_ROLES_PATH", "infrastructure/ansible/roles")
+export ANSIBLE_COLLECTIONS_PATH := env_var_or_default("ANSIBLE_COLLECTIONS_PATH", ".ansible/collections:" + env_var("HOME") + "/.ansible/collections:/usr/share/ansible/collections")
+
 default:
     @just --list --unsorted
 
@@ -49,8 +59,10 @@ upgrade-flux-cli:
 upgrade-flux-controllers:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/bootstrap_flux.yml -e gitops_allow_flux_upgrade=true
 
-provision-host host:
-    uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --limit {{host}}
+# ARGS go to ansible-playbook: `just provision-host strix --check --diff` is a
+# dry run of one host; the control plane's approval flags are passed with -e.
+provision-host host *ARGS:
+    uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --limit {{host}} {{ARGS}}
 
 add-node host:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/add_node.yml --limit {{host}}
@@ -153,19 +165,16 @@ validate-network:
     ./infrastructure/scripts/validate-cluster-network.sh
 
 # NOT provision_cluster.yml: its prerequisites include_role is tagged `prerequisites`
-# and include_role is dynamic, so --tags firewall never reaches firewall.yml; and its
-# worker play asserts on k3s_node_token (tags: always), which only exists after the
-# control-plane play, so any --limit <worker> run fails first. A full provisioning run
-# could also restart K3s, and rig0 is the operator's workstation. ARGS is variadic so
-# `just firewall-apply rig0 --check --diff` works.
+# and include_role is dynamic, so --tags firewall never reaches firewall.yml. A
+# provisioning run can also restart K3s, and rig0 is the operator's workstation.
+# ARGS is variadic so `just firewall-apply rig0 --check --diff` works.
 # Apply only the firewall tasks, via a dedicated playbook.
 firewall-apply host *ARGS:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/firewall.yml --limit {{host}} {{ARGS}}
 
 # Dry-run provisioning across all nodes. Reports configuration drift and proves
-# the provisioning path still works. Changes nothing.
-# No --limit: the control-plane play publishes k3s_node_token via add_host, and
-# limiting to a worker skips that play, so the worker-play assert fails.
+# the provisioning path still works. Changes nothing on a host.
+# For one host: `just provision-host <host> --check --diff`.
 provision-check:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --check --diff
 
@@ -194,8 +203,10 @@ cluster-identity:
 # a scheduled job. Adding it later is a one-word change with no workflow edit.
 audit: cluster-identity validate validate-network live-service-probes
 
-lint:
-    uv run ansible-lint infrastructure/ansible
+# ARGS go to ansible-lint. The pre-commit hook calls this recipe, so it lints
+# with the same Python and roles path as a run by hand.
+lint *ARGS:
+    uv run ansible-lint infrastructure/ansible {{ARGS}}
 
 check:
     @mapfile -d '' -t files < <( \
@@ -268,7 +279,7 @@ inference-manifest *ARGS:
 inference-restart engine *ARGS:
     ./infrastructure/scripts/ops/inference_restart.sh {{engine}} {{ARGS}}
 
-# engine: main | fast. Never restart first — see .claude/skills/incident-capture/SKILL.md.
+# engine: main | fast. Never restart first — see .agents/skills/incident-capture/SKILL.md.
 # Capture forensics (pod state, logs, events, /metrics, GPU Xid history) for a vLLM engine before restarting it.
 incident-capture engine:
     ./infrastructure/scripts/ops/incident_capture.sh {{engine}}
@@ -279,7 +290,7 @@ incident-capture engine:
 capacity *ARGS:
     uv run python infrastructure/scripts/ops/capacity.py {{ARGS}}
 
-# host: e.g. sparky. mode: pre | post. See .claude/skills/host-maintenance/SKILL.md.
+# host: e.g. sparky. mode: pre | post. See .agents/skills/host-maintenance/SKILL.md.
 # Does not drain automatically — sparky's vLLM engines use Recreate, and when
 # to let them stop is the operator's call.
 # Pre/post checklist for a host maintenance window (driver/kernel/OS update): cordon + checks, or uncordon + verify.
@@ -292,12 +303,38 @@ node-maintenance host mode:
 gateway-key name:
     ./infrastructure/scripts/ops/gateway_key.sh {{name}}
 
+# No subcommand prints a value, and a read that fails is an error (exit 2),
+# never a result. See .agents/skills/sops-secret/SKILL.md.
+#   just secret-value compare <file> <key> <namespace> <secret> [<cluster key>]
+#   just secret-value compare-files <file> <key> <second file> [<second key>]
+#   just secret-value copy <file> <key> <second file> [<second key>]
+#   just secret-value generate <file> <key>
+#   just secret-value check <file>
+# Compare, copy, generate or check a value in a SOPS-encrypted Secret without showing it.
+[no-exit-message]
+secret-value *ARGS:
+    @uv run python infrastructure/scripts/ops/secret_value.py {{ARGS}}
+
+# Edits infrastructure/gitops/apps/postgres-backup/restore-verification.yaml
+# and nothing else: the verifier Job runs once, and Flux creates a new one only
+# when its script's digest changes. The drill runs after the change is merged.
+# See .agents/skills/postgres-restore/SKILL.md.
+# Stage a PostgreSQL restore drill: date the verifier script and rename its ConfigMap and Job to the new digest.
+restore-drill-stage *ARGS:
+    uv run python infrastructure/scripts/ops/restore_drill.py {{ARGS}}
+
+# Read-only: each mounted blueprint with its status and last apply time, each
+# application with its provider, and the providers the embedded outpost serves.
+# What Authentik holds, for checking a blueprint change after Flux has applied it.
+authentik-status:
+    ./infrastructure/scripts/ops/authentik_status.sh
+
 # Active Alertmanager alerts and silences (Phase 0 monitoring stack).
 alerts:
     ./infrastructure/scripts/ops/alerts.sh
 
-# Substitutes SERVICE_NAME and SERVICE_NAMESPACE, then prints the pre-merge
-# checklist (.claude/rules/gitops.md).
+# Substitutes SERVICE_NAME and SERVICE_NAMESPACE. What to fill in next is
+# .agents/skills/new-service/SKILL.md.
 # Scaffold a new service from infrastructure/gitops/_templates/service/ into infrastructure/gitops/apps/<name>/.
 new-service name namespace:
     ./infrastructure/scripts/ops/new_service.sh {{name}} {{namespace}}

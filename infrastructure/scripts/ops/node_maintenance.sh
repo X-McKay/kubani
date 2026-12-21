@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre/post checklist for a host maintenance window (driver/kernel/OS update).
-# See .claude/skills/host-maintenance/SKILL.md for the full procedure —
+# See .agents/skills/host-maintenance/SKILL.md for the full procedure —
 # this script is the cordon/uncordon and verification half of it, not a
 # substitute for reading that skill before a sparky window.
 #
@@ -53,7 +53,7 @@ case "$MODE" in
 
     cat <<EOF
 
-Manual steps from here (see .claude/skills/host-maintenance/SKILL.md):
+Manual steps from here (see .agents/skills/host-maintenance/SKILL.md):
   1. Apt steps on the 580 driver branch ONLY (590.x deadlocks CUDA graph
      capture on GB10) — verify the branch before upgrading.
   2. systemctl set-default multi-user.target
@@ -76,9 +76,9 @@ EOF
       kubectl rollout status deployment/vllm-fast -n vllm --timeout=15m
       kubectl rollout status deployment/vllm -n vllm --timeout=15m
       echo
-      echo "Verify each with a real completion:"
-      echo "  just inference-restart fast --no-capture   # or a plain completion check"
-      echo "  just inference-restart main --no-capture"
+      echo "Verify each with a real completion, fast first. The commands are in"
+      echo "the Verify section of .agents/skills/host-maintenance/SKILL.md."
+      echo "(just inference-restart is not a check: it restarts the engine.)"
     fi
 
     cat <<EOF

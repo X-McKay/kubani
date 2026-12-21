@@ -2,14 +2,13 @@
 
 Kubani is the repository for the homelab cluster itself: provisioning, GitOps, and operations.
 
-The repo is being intentionally narrowed to infrastructure concerns:
-
 - `infrastructure/ansible/` for host bootstrap and K3s provisioning
 - `infrastructure/gitops/` for Flux-managed manifests
 - `infrastructure/scripts/` for infra helpers and validation
 - `docs/infrastructure/` and `docs/troubleshooting/` for runbooks
+- `docs/plans/` for design plans (`ideas/`, `active/`, `archive/`)
 
-Runtime code, MCP server implementations, and UI code are being split into separate workstreams so this repository stays focused on operating the cluster.
+Runtime code, MCP server implementations, and UI code live in other repositories; see [repository scope](docs/infrastructure/repository-scope.md).
 
 ## Quick Start
 
@@ -59,16 +58,21 @@ just nodes                 # Show Kubernetes nodes
 ├── infrastructure/
 │   ├── ansible/
 │   ├── gitops/
-│   ├── scripts/
-│   └── sops/
+│   ├── mcp/
+│   ├── registry/
+│   └── scripts/
 ├── docs/
 │   ├── infrastructure/
+│   ├── plans/
 │   └── troubleshooting/
+├── tests/
+├── .agents/skills/
+├── AGENTS.md
 ├── justfile
 ├── .mise.toml
 └── pyproject.toml
 ```
 
-## Scope
+## Working with coding agents
 
-The target end state is an infra-only Kubani repository. See [docs/infrastructure/repository-scope.md](docs/infrastructure/repository-scope.md) for the repository boundary and follow-on split notes.
+[AGENTS.md](AGENTS.md) is the one instruction file for every coding agent; Claude Code and Codex both read it. The procedures are skills under [.agents/skills/](.agents/skills/), which `.claude/skills` links to so both tools load the same files. The guards that apply to every tool are the git hooks and CI, described in [docs/infrastructure/operations/claude-guards.md](docs/infrastructure/operations/claude-guards.md).

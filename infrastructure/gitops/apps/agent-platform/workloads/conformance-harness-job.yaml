@@ -13,7 +13,7 @@
 #   KUBECONFIG=/home/al/.kube/config kubectl delete job -n agent-platform conformance-harness --ignore-not-found
 #   KUBECONFIG=/home/al/.kube/config kubectl apply -f infrastructure/gitops/apps/agent-platform/workloads/conformance-harness-job.yaml
 #   KUBECONFIG=/home/al/.kube/config kubectl wait -n agent-platform --for=condition=complete job/conformance-harness --timeout=2h
-#   KUBECONFIG=/home/al/.kube/config kubectl logs -n agent-platform job/conformance-harness > docs/.../phase-b-run-<date>.json
+#   KUBECONFIG=/home/al/.kube/config kubectl logs -n agent-platform job/conformance-harness > ~/kubani-evidence/agent-platform/run-<date>.json
 #
 # CONFORMANCE_RELEASE is the approved AgentRelease of the conformance agent
 # (apps/agents/tenant-test/conformance/). Identity, RBAC, network policy and the Temporal

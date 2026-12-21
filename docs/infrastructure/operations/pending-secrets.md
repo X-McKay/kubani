@@ -53,7 +53,7 @@ kustomizations, run `just validate-local`, commit, open the PR, merge, and
 - Grafana → "Sign in with authentik" completes; add the rotation date to the
   auth inventory in `configuration/authentik-app-access.md`.
 
-Rotation follows `.claude/rules/secrets.md` step 6: re-run the script, replace
+Rotation follows `.agents/skills/sops-secret/references/rotation.md`: re-run the script, replace
 the files, and let reloader restart the consumers.
 
 `ONLY_NTFY=1 bash infrastructure/scripts/ops/make_integration_secrets.sh ~/kubani-secrets-out`

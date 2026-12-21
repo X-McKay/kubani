@@ -18,7 +18,7 @@ Applies to any change to:
 
 - vLLM (image, serve flags, `model-config`)
 - gpu-broker (config, sleep/wake policy)
-- agentgateway (routes, models, policies, once it exists — Phase 2)
+- agentgateway (version, listeners, policies)
 - Traefik (entry points, middleware, TLS)
 - Authentik (providers, blueprints, version)
 - PostgreSQL (version, extensions, backup configuration)
@@ -32,6 +32,11 @@ instead — this process is for changes with a real chance of an outage or
 data loss.
 
 ## The shape
+
+The steps for a platform component, in order and with their commands, are
+`.agents/skills/platform-release/SKILL.md`; for vLLM and the GPU broker,
+`.agents/skills/inference-release/SKILL.md`. This section is the reasoning
+both follow.
 
 Every release, regardless of profile, goes through the same eight steps:
 
@@ -56,7 +61,7 @@ roadmap section 9.1; they are not redefined per profile.
 
 ### Rules that apply to every stage
 
-Carried over from `docs/plans/ideas/2026-09-29-inference-platform-roadmap.md`
+Carried over from `docs/plans/active/2026-09-29-inference-platform-roadmap.md`
 section 9.1, because they are process rules, not vLLM-specific ones:
 
 1. **One PR, one variable, one ring.** A stage is a single Flux-applied
@@ -101,13 +106,11 @@ each of these.
 
 ## Gateway profile
 
-Once agentgateway exists (Phase 2), any change that touches routing
-through it — a new backend, a policy change, a hostname cutover — uses
+Any change that touches routing through agentgateway — a new backend, a policy change, a hostname cutover — uses
 this profile in addition to the base shape:
 
 - **Shadow hostname first.** Stand the change up on a hostname nothing
-  points at yet (`ai.almckay.io` during Phase 2) before touching a
-  production hostname.
+  points at yet before touching a production hostname.
 - **Failover test.** Scale the backing broker (e.g.
   `gpu-broker-main`) to 0 replicas for one minute and confirm the gateway
   fails over to the configured alternate instead of erroring.
@@ -185,5 +188,5 @@ Authentik, PostgreSQL, Longhorn, host>
 - [Platform releases](releases/README.md)
 - [Scheduled audit](scheduled-audit.md) — the drift bench this process
   feeds into monthly
-- `docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` sections
+- `docs/plans/active/2026-09-29-inference-platform-roadmap.md` sections
   9.1–9.6 — the rollout rules this document generalises

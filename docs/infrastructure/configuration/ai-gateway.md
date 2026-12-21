@@ -1,7 +1,7 @@
 # AI Gateway Routing Decision (roadmap 2.0)
 
 This is the routing decision for
-`docs/plans/ideas/2026-09-29-inference-platform-roadmap.md` Phase 2
+`docs/plans/active/2026-09-29-inference-platform-roadmap.md` Phase 2
 (agentgateway). It blocks the install (2.1) and exists to avoid ending up
 with three things trying to route the same traffic. The staged, not-yet-wired
 manifests that implement it live in

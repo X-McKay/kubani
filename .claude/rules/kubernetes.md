@@ -59,15 +59,9 @@ KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/vllm -n vllm 
 (`just inference-restart main` / `just inference-restart fast` wraps this plus
 a real-completion check — see `justfile` under "Operations".)
 
-**Stall signature** (from the GB10 runbook — recognize before reaching for
-`rollout restart`): `/v1/models` answers normally, chat completions hang
-until client timeout, `/health` stays 200 the whole time, and
-`vllm:num_requests_running` in `/metrics` is stuck non-zero with generation
-throughput at 0 — the EngineCore is wedged in a CUDA kernel while the API
-server process (and therefore the liveness probe) is still alive. The fast
-model answering on the same GPU confirms only the main engine's CUDA context
-is wedged, not the whole GPU. Capture forensics before restarting: `just
-incident-capture main` (or `fast`).
+To recognise a wedged engine before restarting anything, and for every other
+diagnosis, follow `.agents/skills/troubleshoot/SKILL.md`. Capture forensics
+before a restart: `just incident-capture main` (or `fast`).
 
 ## Dangerous Operations
 
@@ -76,34 +70,19 @@ Avoid unless explicitly requested:
 - `kubectl delete --all` — bulk deletion
 - Force deletion with `--force --grace-period=0`
 
-## Debugging
-
-For pod issues:
-```bash
-# Events for the namespace, newest last
-kubectl get events -n <namespace> --sort-by='.lastTimestamp'
-
-# Logs
-kubectl logs <pod> -n <namespace> --tail=50
-kubectl logs <pod> -n <namespace> --previous   # crashed container
-
-# Exec into pod
-kubectl exec -it <pod> -n <namespace> -- /bin/bash
-```
-
 ## Common Namespaces
 
 - `flux-system` — GitOps
 - `cert-manager` — TLS certificates
 - `database` — postgres, falkordb, qdrant
 - `cache` — redis
-- `monitoring` — prometheus, grafana, alertmanager, Alloy, Loki, ntfy (Phase 0)
+- `monitoring` — prometheus, grafana, alertmanager, Alloy, Loki, ntfy
 - `auth` — authentik
-- `ai-gateway` — agentgateway (Phase 2: model routing, API-key policy, MCP
-  backends in Phase 4) — see `.claude/skills/gateway-onboard/SKILL.md`
+- `ai-gateway` — agentgateway: model routing, and the agent platform's
+  backends. For models see `.agents/skills/gateway-onboard/SKILL.md`
 - `temporal` — workflows
 - `vllm` — LLM inference
 - `registry` — cluster image registry
 - `longhorn-system` — distributed storage
 
-See `.claude/rules/gitops.md` for the full namespace inventory.
+See `.claude/rules/gitops.md` for the namespace inventory.

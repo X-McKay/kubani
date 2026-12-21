@@ -9,6 +9,9 @@ When working with secrets and encryption:
 - **NEVER** commit age key files (`age.key`, `*.agekey`, etc.)
 - **ALWAYS** encrypt secrets with SOPS before committing (use `.enc.yaml` extension)
 - **ALWAYS** verify SOPS files contain `sops:` and `age:` metadata before committing
+- **NEVER** print a decrypted value, or redirect one into a file inside the repository
+- **ALWAYS** restart the consuming workload after a rotation: a value read as an env var does not reach a running pod
+- **ALWAYS** stop and tell the operator when a credential is found in plaintext in git, a log, a document or the conversation
 
 ## Age Key Management
 
@@ -17,18 +20,11 @@ When working with secrets and encryption:
 - To apply SOPS key to cluster: `cat <<EOF | kubectl apply -f -` (stdin only, never write to file)
 - Backup old keys with date suffix: `age.key.old.YYYYMMDD` (gitignored via `*.key.*`)
 
-## SOPS Workflow
+## Working with Secrets
 
-```bash
-# Encrypt a new secret
-SOPS_AGE_KEY_FILE=age.key sops --encrypt secret.yaml > secret.enc.yaml
-
-# Edit encrypted secret
-SOPS_AGE_KEY_FILE=age.key sops secret.enc.yaml
-
-# Rotate keys (after key compromise)
-./scripts/rotate_sops_keys.sh
-```
+Follow `.agents/skills/sops-secret/SKILL.md` to add a Secret, change a key,
+read a value or rotate a credential. It holds the commands; the rules above
+and below hold whatever the task.
 
 ## Enforcement Layers
 
@@ -65,36 +61,6 @@ Secret committed as a plain `secret.yaml` is invisible to it. That is exactly
 how a live Qdrant API key and a Neo4j password reached this repository.
 `check-plaintext-secrets` starts from `kind: Secret` in parsed YAML instead.
 
-## Retrieving a Secret Value
-
-SOPS is the single source of truth. Values are not duplicated into any other
-store, so read them from the encrypted file when needed:
-
-```bash
-SOPS_AGE_KEY_FILE=age.key sops -d \
-  infrastructure/gitops/infrastructure/falkordb/secret.enc.yaml
-
-SOPS_AGE_KEY_FILE=age.key sops -d \
-  infrastructure/gitops/infrastructure/qdrant/secret.enc.yaml
-```
-
-Never redirect that output into a file inside the repository.
-
-## Rotating a Credential
-
-1. Generate an alphanumeric value. Some consumers word-split their config —
-   FalkorDB's entrypoint expands `REDIS_ARGS` unquoted — so shell
-   metacharacters can break the container.
-2. Write the plaintext **outside** the repo, named `secret.enc.yaml` so the
-   `.sops.yaml` creation rule matches on the input filename.
-3. `SOPS_AGE_KEY_FILE=age.key sops --encrypt <staged> > <target>.enc.yaml`
-4. `shred -u <staged>`
-5. Reference the `.enc.yaml` from `kustomization.yaml` and delete any plaintext.
-6. Commit, push, reconcile, then **restart the consuming workload**. Env vars
-   from `secretKeyRef` do not hot-reload, so Flux updating the Secret alone
-   leaves the old value live in the running pod.
-7. Verify the new credential is accepted and the old one is rejected.
-
 ## Patterns to Watch For
 
 When writing YAML files in `infrastructure/gitops/`:
@@ -108,18 +74,8 @@ Common secret locations:
 - `config/local.yaml` — Gitignored, but never commit credentials even here
 - `.env` files — Gitignored, credentials belong here for local dev only
 
-## When Creating New Secrets
+## If a Secret Is Exposed
 
-1. Create the secret YAML with placeholder values
-2. Encrypt with SOPS: `SOPS_AGE_KEY_FILE=age.key sops --encrypt secret.yaml > secret.enc.yaml`
-3. Delete the plaintext file
-4. Commit only the `.enc.yaml` file
-
-## If You Discover a Secret in Git
-
-1. **STOP** - Do not push if not already pushed
-2. Rotate the compromised secret immediately
-3. Use `git-filter-repo` to purge from history
-4. Force push the cleaned history
-5. Update the secret in the cluster
-6. Review and strengthen pre-commit hooks
+Stop, do not push, do not repeat the value, and tell the operator. Then
+follow `.agents/skills/secret-leak-response/SKILL.md`. Revoking or rotating
+the credential is the fix; cleaning the history is not.

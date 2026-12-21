@@ -10,7 +10,7 @@
 #
 # --no-capture suppresses the "capture forensics first" reminder. It exists
 # for a second restart attempt within the same incident, not as a default —
-# see .claude/skills/incident-capture/SKILL.md.
+# see .agents/skills/incident-capture/SKILL.md.
 set -euo pipefail
 
 usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -70,9 +70,14 @@ echo "verifying with a real completion through broker pod $BROKER_POD (model=$MO
 # (not shell/heredoc interpolation) so nothing in the model name can break
 # out of the generated script.
 read -r -d '' CHECK <<'PY' || true
-import json, sys, urllib.request
+import json, os, sys, urllib.request
 
 model = sys.argv[1]
+# The engines run with --api-key. The broker pod already holds its engine's
+# key as VLLM_API_KEY; it is read here, inside the pod, and never printed.
+headers = {"Content-Type": "application/json"}
+if os.environ.get("VLLM_API_KEY"):
+    headers["Authorization"] = "Bearer " + os.environ["VLLM_API_KEY"]
 payload = json.dumps({
     "model": model,
     "messages": [{"role": "user", "content": "Say OK"}],
@@ -84,7 +89,7 @@ payload = json.dumps({
 req = urllib.request.Request(
     "http://127.0.0.1:8080/v1/chat/completions",
     data=payload,
-    headers={"Content-Type": "application/json"},
+    headers=headers,
     method="POST",
 )
 try:
