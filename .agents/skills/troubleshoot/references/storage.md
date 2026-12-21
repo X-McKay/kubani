@@ -44,4 +44,5 @@ The Events of the pod that cannot start name the mount error.
   Never do it to clear a Pending state. It is always the operator's
   decision.
 - `longhorn-system` is the operator's namespace for writes.
-- Restoring PostgreSQL is `docs/infrastructure/operations/postgresql-backup-recovery.md`.
+- A PostgreSQL backup check, a restore drill or lost data is
+  `.agents/skills/postgres-restore/SKILL.md`.

@@ -175,8 +175,8 @@ Status: **keep** (refit to the template), **from command**, **new**.
 | `agent-session` | new | agent-operations "Running a session" | `references/session-failures.md`, `references/consent.md` |
 | `agent-tenant` | new | agent-operations "Tenants" | none |
 | **Platform and recovery** | | | |
-| `platform-release` | new | `operations/release-process.md` | `assets/change-record.md`, `references/authentik.md` |
-| `postgres-restore` | new | `operations/postgresql-backup-recovery.md` | `references/stop-conditions.md` |
+| `platform-release` | new | written 2026-12-21; the change-record template stays in the process document, as it does for inference | `references/components.md` |
+| `postgres-restore` | new | written 2026-12-21, with `just restore-drill-stage`; a restore over the live database has no rehearsed procedure and the skill says so | `references/real-loss.md` |
 
 Left as runbooks in `docs/`, reached through `troubleshoot`: registry storage
 recovery, the flannel and UFW pages, the GB10 hang page, and the take and
@@ -277,11 +277,10 @@ AGENTS.md                          the only instruction file: invariants, comman
     ├── agent-tenant/SKILL.md
     ├── platform-release/
     │   ├── SKILL.md
-    │   ├── assets/change-record.md
-    │   └── references/authentik.md
+    │   └── references/components.md
     └── postgres-restore/
         ├── SKILL.md
-        └── references/stop-conditions.md
+        └── references/real-loss.md
 .claude/                           Claude Code only
 ├── hooks/
 ├── settings.json
@@ -344,7 +343,10 @@ and approval points say which commands are the operator's.
 4. **Services and inference.** `new-service`, `mcp-backend-register`; refit
    the five existing skills with their references and assets.
 5. **Operator-led and recovery.** `host-provision`, `secret-leak-response`,
-   `platform-release`, `postgres-restore`.
+   `platform-release`, `postgres-restore`. Done 2026-12-21.
+
+Still open: the three deferred agent skills and `mcp-backend-register`, and
+the fold of `.claude/rules/` into `AGENTS.md` from step 2.
 
 Each step is one pull request and leaves the tests green.
 

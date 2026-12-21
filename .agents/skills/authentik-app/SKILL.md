@@ -22,8 +22,7 @@ Something else applies when:
   gateway: `gateway-onboard`.
 - The surface is not HTTP (Postgres, Redis, RESP on FalkorDB). Authentik
   cannot protect it; it keeps its own credential, which is `sops-secret`.
-- The task is the Authentik version or an upgrade:
-  `docs/infrastructure/operations/authentik-upgrade.md`.
+- The task is the Authentik version or an upgrade: `platform-release`.
 - The identity provider is Keycloak at `idp.almckay.io`. That is the agent
   platform's, and no skill covers it yet.
 

@@ -162,6 +162,8 @@ section names the skill that comes next.
 | A vLLM engine has stalled or crashed and is about to be restarted | `incident-capture` |
 | An OS, driver or kernel update on a node that serves vLLM | `host-maintenance` |
 | Change what Ansible manages on a host, join a node, or check the hosts against the inventory | `host-provision` |
+| Upgrade or reconfigure Authentik, PostgreSQL, Longhorn, the gateway, Traefik, cert-manager or Kyverno | `platform-release` |
+| Check the PostgreSQL backups, run a restore drill, or respond to lost data | `postgres-restore` |
 | Put a model behind the AI gateway, or point a client at it | `gateway-onboard` |
 | Put Authentik in front of a service, or edit an Authentik blueprint | `authentik-app` |
 

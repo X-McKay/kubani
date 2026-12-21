@@ -79,6 +79,9 @@ that client is refused. Put the server and its clients in one commit, say in
 the pull request what will be briefly unavailable, and for a shared store
 (Redis, PostgreSQL) agree the moment with the operator.
 
+The PostgreSQL admin password also encrypts the nightly backups. Before
+rotating it, read the Gotchas of `.agents/skills/postgres-restore/SKILL.md`.
+
 ## After an exposure
 
 Once the leak response says to rotate, rotate at once; do not wait for

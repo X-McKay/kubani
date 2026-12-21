@@ -2,7 +2,7 @@
 
 Change records for the platform profile of
 [the release process](../release-process.md): Traefik, Authentik,
-PostgreSQL, Longhorn, agentgateway (once it exists), and host driver/OS
+PostgreSQL, Longhorn, agentgateway, and host driver/OS
 changes on any node.
 
 vLLM and gpu-broker changes use the inference profile instead, and their

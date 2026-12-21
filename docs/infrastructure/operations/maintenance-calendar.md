@@ -6,7 +6,7 @@ Recurring operational tasks and the cadence each one runs on.
 |---|---|---|
 | Monthly, first of the month | Drift bench (`just inference-bench main drift-YYYYMM`) | Added to the [scheduled audit](scheduled-audit.md) workflow; a red run posts to ntfy. Never promoted — see the inference release process's "watch for degradation" section |
 | Weekly, Mondays 09:00 UTC | Scheduled audit (`just audit`) | `cluster-identity`, `validate`, `validate-network`, `live-service-probes` — see [scheduled-audit.md](scheduled-audit.md) for the full chain and the runner caveats |
-| Quarterly | Restore drill | Exercises the PostgreSQL backup/restore path end to end — see [postgresql-backup-recovery.md](postgresql-backup-recovery.md). Alert on failure per roadmap Phase 0.2/5.6 |
+| Quarterly | Restore drill | Restores the newest PostgreSQL backup into an isolated instance. Follow `.agents/skills/postgres-restore/SKILL.md`; the design is in [postgresql-backup-recovery.md](postgresql-backup-recovery.md) |
 | When DGX OS 7.x ships | Move sparky to the 580 driver branch | Stay on 580.x (e.g. 580.159.03) — driver 590.x is **not** supported on GB10 with vLLM CUDA graph capture (roadmap Phase 1 stage 1.7 and non-goal in roadmap section 2). Use the `host-maintenance` skill / [node-maintenance.md](node-maintenance.md) window shape: pre-checks, cordon, reboot, verify, drift bench |
 | As Longhorn ships minors | Stepwise minor upgrades | One minor at a time, never a version jump — same discipline as the Authentik ladder below |
 | When the Authentik upstream blocker clears | Resume the upgrade ladder past 2026.5.6 | See [authentik-upgrade.md](authentik-upgrade.md) for the current pin and why it is sequential-only |
