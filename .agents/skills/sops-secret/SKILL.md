@@ -52,7 +52,8 @@ Something else applies when:
 
   Encrypting a new file needs only the public key in `.sops.yaml`.
   Decrypting or changing an existing file needs `SOPS_AGE_KEY_FILE="$KEY"`.
-  Pass the path; never open, print or copy the file.
+  Pass the path; never open, print or copy the file. `just secret-value`
+  finds the key the same way and needs nothing set.
 
 ## Steps
 
@@ -83,20 +84,27 @@ Something else applies when:
    shred -u "$staged/secret.enc.yaml" && rmdir "$staged"
    ```
 
-3. List the file in the `kustomization.yaml` beside it.
-4. Reference it from the workload with `secretKeyRef` or `secretRef`, and
+3. Confirm every key holds a value. This prints each key name with `set`,
+   and no value:
+
+   ```bash
+   just secret-value check infrastructure/gitops/<path>/<name>.enc.yaml
+   ```
+
+4. List the file in the `kustomization.yaml` beside it.
+5. Reference it from the workload with `secretKeyRef` or `secretRef`, and
    give the workload the `reloader.stakater.com/auto: "true"` annotation.
 
 ### Change or add one key
 
 ```bash
-SOPS_AGE_KEY_FILE="$KEY" sops set <file> '["stringData"]["<key>"]' \
-  "$(openssl rand -base64 48 | tr -dc 'a-zA-Z0-9' | head -c 40 | jq -Rs .)"
+just secret-value generate <file> <key>
 ```
 
-The value is a JSON string, which is what `jq -Rs .` produces. Only that
-key's line changes in the file. The operator's alternative for a value they
-hold is the editor: `SOPS_AGE_KEY_FILE=age.key sops <file>`.
+It sets the key to 40 random letters and digits, reads it back, and prints
+one line without the value. Only that key's line changes in the file. The
+operator's alternative for a value they hold is the editor:
+`SOPS_AGE_KEY_FILE=age.key sops <file>`.
 
 A Secret's name, namespace, type or labels are changed the same two ways,
 never by editing the file's text (see Gotchas).
@@ -104,17 +112,15 @@ never by editing the file's text (see Gotchas).
 ### The same value in a second file
 
 A value two namespaces need is two files. Make the second with "Add a
-Secret", then set its key from the first. The value passes from one command
-to the other and is not displayed:
+Secret", then set its key from the first. The value is not displayed:
 
 ```bash
-SOPS_AGE_KEY_FILE="$KEY" sops set <second file> '["stringData"]["<key>"]' \
-  "$(SOPS_AGE_KEY_FILE="$KEY" sops -d --extract '["stringData"]["<key>"]' <first file> | jq -Rs .)"
+just secret-value copy <first file> <key> <second file> [<second key>]
 ```
 
-The two keys can have different names. Confirm with the comparison in
-[references/read-a-value.md](references/read-a-value.md), with the second
-file in place of the cluster: it prints `match`.
+The two keys can have different names. It prints `copied:` once the second
+file reads back the same. When the first value cannot be read, or is empty,
+it stops with an error and the second file is not touched.
 
 ### Rotate a credential
 
@@ -127,14 +133,24 @@ restarts.
 Three checks need no value:
 
 ```bash
-grep -c 'ENC\[' <file>                                         # encrypted values present
-SOPS_AGE_KEY_FILE="$KEY" sops -d <file> > /dev/null && echo decrypts
-just secrets-check                                             # every Secret in the tree
+grep -c 'ENC\[' <file>               # encrypted values present
+just secret-value check <file>       # every key decrypts, and none is empty
+just secrets-check                   # every Secret in the tree
 ```
+
+Two comparisons print `match` or `differ` and nothing else:
+
+```bash
+just secret-value compare <file> <key> <namespace> <secret name>
+just secret-value compare-files <file> <key> <second file> [<second key>]
+```
+
+An `ERROR` from either means a value could not be read. That is not a
+`differ`, and nothing has been confirmed.
 
 Key names are not encrypted: read them from the file. Read
 [references/read-a-value.md](references/read-a-value.md) before running any
-command that decrypts a value, and to compare a file with the cluster.
+other command that decrypts a value.
 
 ### Carry it to the cluster
 
@@ -146,12 +162,12 @@ so check the file with the commands above.
 
 - The file has `sops:` metadata and every value under `stringData` or `data`
   starts with `ENC[`.
-- It decrypts.
+- `just secret-value check` lists every key as `set`.
 - No plaintext is left: the staged file is gone and `git status` shows only
   `.enc.yaml` and manifest changes.
 - `just secrets-check` exits 0.
-- After Flux applies it: the Secret in the cluster matches the file, by the
-  comparison in the read-a-value reference.
+- After Flux applies it: `just secret-value compare` prints `match` for the
+  file and the Secret in the cluster.
 - After a rotation: each consumer's pod is newer than the Secret, the new
   credential is accepted and the old one is refused.
 

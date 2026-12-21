@@ -1,7 +1,6 @@
 # Reading a value
 
-Read this before running any command that decrypts a value, and to compare
-an encrypted file with the cluster.
+Read this before running any command that decrypts a value.
 
 The rule: a decrypted value goes from SOPS straight into the program that
 needs it. It is not printed, not written to a file in the repository, and
@@ -17,28 +16,28 @@ operator needs to see one, they run the command in their own terminal.
 | Question | Answer without a value |
 |---|---|
 | Which keys does the Secret have? | Read the `.enc.yaml`; key names are not encrypted |
-| Is the file intact? | `SOPS_AGE_KEY_FILE="$KEY" sops -d <file> > /dev/null && echo decrypts` |
-| Did Flux apply this version? | The comparison below |
-| Do two files hold the same value? | The comparison below, with a second file in place of the cluster |
+| Is the file intact, with no empty value? | `just secret-value check <file>` |
+| Did Flux apply this version? | `just secret-value compare`, below |
+| Do two files hold the same value? | `just secret-value compare-files`, below |
 | Is the pod using it? | The pod started after Flux applied the change: compare the pod's age with the Kustomization's last applied time |
 
-## Compare a file with the cluster
+## Compare without seeing
 
-Prints one word. Both sides are hashed inside the command and neither is
-shown:
+Each prints one word, `match` or `differ`. The values are compared inside
+the program and neither is shown:
 
 ```bash
-[ "$(SOPS_AGE_KEY_FILE="$KEY" sops -d --extract '["stringData"]["<key>"]' <file> | sha256sum)" = \
-  "$(KUBECONFIG=/home/al/.kube/config kubectl get secret <name> -n <namespace> -o jsonpath='{.data.<key>}' | base64 -d | sha256sum)" ] \
-  && echo match || echo differ
+just secret-value compare <file> <key> <namespace> <secret name> [<cluster key>]
+just secret-value compare-files <file> <key> <second file> [<second key>]
 ```
 
-- `KEY` is set as in the skill's "Before you start".
-- The file side is `["stringData"]["<key>"]`, or `["data"]["<key>"]` for the
-  one file that uses `data`, where the value is base64 and the cluster side
-  drops `| base64 -d`.
-- A key with a dot in its name is escaped in the jsonpath:
-  `{.data.config\.yml}`.
+- `ERROR` and exit status 2 mean a value could not be read: the file does
+  not decrypt, the key is not in the file, the Secret is not in the cluster,
+  or the Secret has no such key. Nothing has been confirmed. Fix the read
+  and compare again.
+- Give the key's name as it is, dots included (`config.yml`). The one file
+  that uses `data` in place of `stringData` needs nothing different.
+- The cluster key is only needed when its name differs from the file's.
 - `differ` straight after a merge usually means Flux has not reconciled
   yet. Check the Kustomization's revision before anything else.
 

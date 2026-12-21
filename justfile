@@ -303,6 +303,18 @@ node-maintenance host mode:
 gateway-key name:
     ./infrastructure/scripts/ops/gateway_key.sh {{name}}
 
+# No subcommand prints a value, and a read that fails is an error (exit 2),
+# never a result. See .agents/skills/sops-secret/SKILL.md.
+#   just secret-value compare <file> <key> <namespace> <secret> [<cluster key>]
+#   just secret-value compare-files <file> <key> <second file> [<second key>]
+#   just secret-value copy <file> <key> <second file> [<second key>]
+#   just secret-value generate <file> <key>
+#   just secret-value check <file>
+# Compare, copy, generate or check a value in a SOPS-encrypted Secret without showing it.
+[no-exit-message]
+secret-value *ARGS:
+    @uv run python infrastructure/scripts/ops/secret_value.py {{ARGS}}
+
 # Edits infrastructure/gitops/apps/postgres-backup/restore-verification.yaml
 # and nothing else: the verifier Job runs once, and Flux creates a new one only
 # when its script's digest changes. The drill runs after the change is merged.

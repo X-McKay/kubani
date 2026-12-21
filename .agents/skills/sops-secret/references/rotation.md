@@ -35,11 +35,9 @@ once per namespace. Every copy changes in the same commit. Known copies:
 
 The list is not a guarantee. Search for the Secret's name and read the
 comments in the manifests that use it. To confirm two files hold the same
-value before and after, use the comparison in
-the skill's read-a-value reference, with the second file in place of the
-cluster. A value embedded in a longer string, such as a connection string
-or an `Authorization` header, is rebuilt in the staged file, not set as one
-key.
+value before and after, use `just secret-value compare-files`. A value
+embedded in a longer string, such as a connection string or an
+`Authorization` header, is rebuilt in the staged file, not set as one key.
 
 ## Sequence
 
@@ -48,8 +46,8 @@ key.
 2. Set it in every file that holds it. One commit.
 3. Take the commit through the gitops-change skill: preview, pull request,
    merge, reconcile.
-4. Confirm the cluster has the new Secret, with the comparison in the
-   skill's read-a-value reference.
+4. Confirm the cluster has the new value. `just secret-value compare`
+   prints `match`; an `ERROR` is a failed read, not an answer.
 5. Restart what reads it (next section).
 6. Verify: the new credential is accepted, and the old one is refused. The
    old value is still in git, encrypted, in the commit before the rotation:
