@@ -168,7 +168,7 @@ Status: **keep** (refit to the template), **from command**, **new**.
 | `inference-release` | keep | refitted 2026-12-21; the gate table is a reference, by kind of change and without phase numbers | `references/stage-gates.md` |
 | `incident-capture` | keep | refitted 2026-12-21, with a check that the bundle holds the running pod's log | none |
 | `host-maintenance` | keep | refitted 2026-12-21, for sparky; operator-led | none |
-| `host-provision` | new, operator-led | the Ansible recipes, the rig0 cautions in the justfile | `references/rig0.md` |
+| `host-provision` | new, operator-led | written 2026-12-21 from the playbooks and roles; an agent runs the dry run, the operator every run that changes a host. Built without the frontmatter exception of section 8 | `references/rig0.md`, `references/new-node.md` |
 | **Agent platform** | | | |
 | `agent-onboard` | new | agent-operations procedure 1, registering a repository | `references/register.md` |
 | `agent-release` | new | agent-operations procedure 2, the approval gates in `rules/agent-platform.md` | `references/approval-gates.md` |
@@ -264,7 +264,7 @@ AGENTS.md                          the only instruction file: invariants, comman
     │   └── references/{sparky-gb10,drain-effects}.md
     ├── host-provision/
     │   ├── SKILL.md
-    │   └── references/rig0.md
+    │   └── references/{rig0,new-node}.md
     ├── agent-onboard/
     │   ├── SKILL.md
     │   └── references/register.md
@@ -317,15 +317,15 @@ check.
 The five skills written before the template were refitted by 2026-12-21,
 and the test's exemption list is gone.
 
-One exception to "six fields only" needs a decision: an operator-led skill
-that a model should not start on its own. Codex has `agents/openai.yaml`
-with `allow_implicit_invocation: false` for that; Claude Code needs
-`disable-model-invocation: true` in the frontmatter, which is outside the
-specification. The decision now concerns `host-provision` only.
-`secret-leak-response` was built without the exception: an agent is often
-the one that finds the value, and hiding the skill from it would hide the
-instruction to stop and report. The skill's own steps say which are the
-operator's.
+One exception to "six fields only" was considered and not used: marking an
+operator-led skill so that a model does not start it on its own. Codex has
+`agents/openai.yaml` with `allow_implicit_invocation: false` for that;
+Claude Code needs `disable-model-invocation: true` in the frontmatter, which
+is outside the specification. Both operator-led skills were built without
+it. An agent is often the one that finds a leaked value, or is asked whether
+the hosts match the inventory, and hiding the skill would hide the
+instruction to stop and hand the command to the operator. Each skill's steps
+and approval points say which commands are the operator's.
 
 ## 9. Order of work
 

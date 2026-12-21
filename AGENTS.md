@@ -57,7 +57,8 @@ just setup
 just inventory                    # Validate inventory
 just ansible-ping                 # Reachability check
 just provision                    # Provision/reconcile all hosts
-just provision-host <host>        # One host
+just provision-host <host>        # One host; add --check --diff for a dry run
+just provision-check              # Dry run of every host; changes nothing
 just preflight                    # Pre-provision checks
 just lint                         # ansible-lint
 just firewall-apply <host>        # Firewall tasks only — never restarts K3s
@@ -160,6 +161,7 @@ section names the skill that comes next.
 | Change how a model is served, or measure whether inference got slower | `inference-release` |
 | A vLLM engine has stalled or crashed and is about to be restarted | `incident-capture` |
 | An OS, driver or kernel update on a node that serves vLLM | `host-maintenance` |
+| Change what Ansible manages on a host, join a node, or check the hosts against the inventory | `host-provision` |
 | Put a model behind the AI gateway, or point a client at it | `gateway-onboard` |
 | Put Authentik in front of a service, or edit an Authentik blueprint | `authentik-app` |
 

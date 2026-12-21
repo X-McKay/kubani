@@ -20,8 +20,8 @@ Something else applies when:
 - The change is the vLLM image or a serve flag: `inference-release`.
 - The node is another one. `just node-maintenance <host> pre` works for any
   host, but the checks below are sparky's.
-- The node is being provisioned or re-provisioned with Ansible. No skill
-  covers that yet.
+- The change is to what Ansible manages on the node, or the node is being
+  joined again after a reimage: `host-provision`.
 
 ## Before you start
 
@@ -45,8 +45,10 @@ Read-only, and safe to run days ahead:
   ssh sparky 'test -f ~/git/kubani/age.key && echo "age.key FOUND" || echo "no age.key"; test -f ~/.kube/config && echo "kubeconfig FOUND" || echo "no kubeconfig"'
   ```
 
-  Neither belongs there through a reimage. The operator removes what is
-  found; do not read either file.
+  The age key never belongs on the node. A kubeconfig is there for the
+  scheduled audit's runner
+  (`docs/infrastructure/operations/scheduled-audit.md`), so whether it stays
+  is the operator's decision. Do not read either file.
 - **The driver branch and the boot target.**
 
   ```bash
