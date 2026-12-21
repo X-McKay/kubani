@@ -19,8 +19,7 @@ is written.
   and `global.image.digest`. A change to one alone leaves the release
   running a mix.
 - **One calendar release at a time,** each at its latest patch before the
-  next. A jump across releases is not supported upstream, and the attempt
-  in May 2026 is why the upgrade was held for months.
+  next. A jump across releases is not supported upstream.
 - **No downgrade.** After a migration starts, the way back is a restore of
   the database copy taken before that hop, which has never been rehearsed
   against the live database: see the real-loss reference of
@@ -28,8 +27,9 @@ is written.
 - **The release retries a failed upgrade.** The manifest sets
   `upgrade.remediation.retries: 3`, so Flux rolls a failed upgrade back and
   tries again. On a failed migration that is the old version started
-  against a changed schema. The 2026 upgrade ran its migrations as separate
-  Jobs, one process at a time, with the server and worker at zero replicas.
+  against a changed schema. The 2026 upgrade avoided that: the server and
+  worker went to zero replicas first, one Job ran each release's migrations
+  in order, and the replicas came back in a separate change.
 - **Rehearse first.** Run the hop against a restored copy of the newest
   backup before the live one. The manifests and the record of how it was
   done are `infrastructure/gitops/apps/authentik-upgrade-rehearsal/` and

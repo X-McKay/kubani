@@ -106,9 +106,9 @@ Something else applies when:
 
 - The Job shows `1/1` completions from one pod, and that pod ran on rig0.
 - The last log line reads `Isolated restore verified: databases=N, roles=N,
-  application_tables=N` with all three above zero. The August 2026 drill
-  counted 10 databases, 25 roles and 345 tables; a number that has fallen
-  needs an explanation.
+  application_tables=N` with all three above zero. No earlier drill's
+  numbers were kept, so write these down: the next drill compares against
+  them, and a number that has fallen needs an explanation.
 - PostgreSQL was not disturbed: its pod has the restart count it had before.
 
   ```bash
@@ -157,8 +157,9 @@ Something else applies when:
 - The backup and the verifier use the same PostgreSQL image as the server.
   A dump tool older than the server refuses to dump it, so an upgrade of
   PostgreSQL moves the digest in
-  `infrastructure/gitops/apps/postgres-backup/cronjob.yaml` and in the
-  verifier with it.
+  `infrastructure/gitops/apps/postgres-backup/cronjob.yaml` in the same
+  change. The verifier's image is changed by hand in the same pull request
+  as the next drill, never on its own: a Job that exists cannot be edited.
 - The two backup alerts need Prometheus running. When it is not, step 1
   is the only thing watching.
 - The dump is taken at 02:00 UTC. What was written after it is not in it:

@@ -72,7 +72,9 @@ It is a Job, and a Job runs once. Three choices follow from that:
 - **The name carries the digest of the script.** The ConfigMap and the Job are
   both named for it, and a test holds them to it, so the script that ran is
   the script that was reviewed. A new drill needs a new name;
-  `just restore-drill-stage` dates the script and renames both.
+  `just restore-drill-stage` dates the script and renames both. The Job's
+  image is changed only in that same change: a Job that exists cannot be
+  edited.
 - **It has no time to live.** Automatic deletion would make Flux create the
   Job again and run a restore nobody asked for. The completed Job stays as
   the record until the next drill replaces it.
