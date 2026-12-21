@@ -13,7 +13,8 @@ When working with Kubernetes manifests in `infrastructure/gitops/`:
   `main` and reverts what is not.
 - Follow `.agents/skills/gitops-change/SKILL.md` for any change under
   `infrastructure/gitops/`: it holds the steps, the manifest standards and
-  the image tag rules.
+  the image tag rules. A new service or namespace starts with
+  `.agents/skills/new-service/SKILL.md`.
 - Never `kubectl apply`, `edit` or `patch` an object Flux manages to make a
   change stick.
 

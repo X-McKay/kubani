@@ -19,8 +19,8 @@ here for the pull request:
 - How a model is served in `vllm` (image, flags, model): `inference-release`.
 - A model, MCP backend or API key behind the gateway: `gateway-onboard`.
 - Authentik in front of a service: `authentik-app`.
-- A new service: `just new-service <name> <namespace>` writes the skeleton;
-  then follow this skill.
+- A new service or a new namespace: `new-service` for the skeleton and what
+  to fill in; this skill carries it to the cluster.
 - A Secret or a credential rotation: `sops-secret` for the encrypted file;
   this skill carries it to the cluster.
 

@@ -338,7 +338,10 @@ operator's.
    `sops-secret`; move the procedures out of the rules, the invariants into
    `AGENTS.md`, and delete `.claude/rules/`.
 3. **Agent platform.** The four agent skills; cut `agent-operations.md` down
-   to explanation.
+   to explanation. Deferred on 2026-12-21: the way agents are built and
+   released is being redone, so `agent-release`, `agent-session` and
+   `agent-tenant` wait for that. `agent-onboard` was written before the
+   decision and describes the process as it is today.
 4. **Services and inference.** `new-service`, `mcp-backend-register`; refit
    the five existing skills with their references and assets.
 5. **Operator-led and recovery.** `host-provision`, `secret-leak-response`,

@@ -12,7 +12,7 @@ manifest written or edited by hand has to match it.
 | Selection label | `app.kubernetes.io/name` on the object, the selector and the pod template | Policies, Services and the validation all select on it |
 | Requests and limits | `resources.requests` and `resources.limits` on every container | Scheduling and the capacity ledger depend on them |
 | Capacity ledger | A line in `docs/infrastructure/cluster/capacity.md`, before the pull request merges | `just capacity` compares the ledger with the cluster |
-| Placement | A `topology.kubani.io/` nodeSelector (`usage-class: general` or `inference`, or `role: platform` or `database`). Never a hostname | Nodes change; the labels are the contract |
+| Placement | A `topology.kubani.io/` nodeSelector: `role: platform` (rig0) for a new service, `role: database` (strix) for a data store, `usage-class: inference` (sparky) for the GPU. Never a hostname, and not `usage-class: general`, which also matches the control plane node | Nodes change; the labels are the contract |
 | GPU node | The `nvidia.com/gpu` toleration as well, copied from `infrastructure/gitops/apps/vllm/deployment.yaml` | sparky is tainted |
 | Restricted security context | Per container: `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities: {drop: ["ALL"]}`, `seccompProfile: {type: RuntimeDefault}`, and a numeric `runAsUser`. Per pod: `runAsNonRoot` and the seccomp profile | The restricted Pod Security level. Some namespaces enforce it; every new workload meets it either way |
 | Probes | Startup, liveness and readiness | A pod without them is Ready before it serves |
@@ -22,11 +22,14 @@ manifest written or edited by hand has to match it.
 
 ## Network
 
-Every operational namespace denies ingress by default. The default-deny
-policy for a namespace lives once, in
-`infrastructure/gitops/infrastructure/networking/`, as
-`netpol-<namespace>.yaml`. A workload then needs an allow rule for each path
-it uses:
+Every operational namespace denies ingress by default. A namespace has one
+default-deny policy. For the older namespaces it is
+`netpol-<namespace>.yaml` in
+`infrastructure/gitops/infrastructure/networking/`; for the newer ones it is
+in the app's own directory, beside the Namespace. A new namespace follows
+the second form: its Namespace and its policies have to be in the same Flux
+Kustomization, or the policies fail on a namespace that does not exist yet.
+A workload then needs an allow rule for each path it uses:
 
 | Path | Rule |
 |---|---|
@@ -37,8 +40,9 @@ it uses:
 | Any path to or from another namespace | One rule named for the path, and its counterpart on the other side: egress where the traffic leaves, ingress where it arrives |
 
 A service with no allow rule is unreachable, and that looks like a DNS or
-Traefik fault. The first service in a new namespace adds the namespace's
-default-deny file as well.
+Traefik fault. The rules in the table are the names of a namespace's shared
+policies. A policy for one service carries the service's name as a prefix,
+because a second policy with a shared name replaces the shared one.
 
 ## Ingress
 
@@ -59,5 +63,7 @@ more than one replica and must survive a node drain. A singleton with
 
 ## Namespaces
 
-A new namespace is a manifest too: the Namespace, its default-deny policy,
-and a line in the namespace inventory in `.claude/rules/gitops.md`.
+A new namespace is a manifest too: the Namespace with its Pod Security
+labels and its default-deny policy, in the directory of the app that owns
+it, and a line in the namespace inventory in `.claude/rules/gitops.md`. The
+skeleton's `namespace.yaml` holds both.

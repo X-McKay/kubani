@@ -150,6 +150,7 @@ section names the skill that comes next.
 | Task | Start with |
 |---|---|
 | Change anything under `infrastructure/gitops/` | `gitops-change` |
+| Deploy a new service, or create a namespace for one | `new-service` |
 | Add, change, read or rotate a Secret | `sops-secret` |
 | A credential is found in plaintext, or may have leaked | `secret-leak-response` |
 | About to commit or push any change | `change-preflight` |
