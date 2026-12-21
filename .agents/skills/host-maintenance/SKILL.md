@@ -174,7 +174,8 @@ An agent runs the read-only checks, the completions, the benchmark and
   does not show that the driver works. Only a completion does.
 - Every engine starts as soon as the node is back. The post step waits for
   the fast engine and then the main one, and nothing holds the main engine
-  back when the fast one fails. Tell the operator at once if the fast engine does not come up.
+  back when the fast one fails. Tell the operator at once if the fast
+  engine does not come up.
 - Draining adds a pod cycle for nothing: the engines use `Recreate` and stop
   with the reboot anyway.
 - `just inference-restart` restarts the engine. It is not a check; use the
