@@ -55,8 +55,9 @@ Something else applies when:
    - forwardAuth: a proxy provider and an application in
      `kubani-forward-auth.yaml`, and the provider's id in the outpost entry's
      `providers` list in the same file.
-   - Native OIDC: an OAuth2 provider and an application in a key of their
-     own, `kubani-<slug>.yaml`.
+   - Native OIDC: an OAuth2 provider and an application in a blueprint file
+     of their own, `kubani-<slug>.yaml`. (Grafana's sit in
+     `kubani-forward-auth.yaml`, from before that was the practice.)
 
 2. forwardAuth only: the route.
    - The service's namespace needs a Middleware named `authentik-auth`. If it
@@ -70,8 +71,8 @@ Something else applies when:
 
 3. Native OIDC only: the client.
    - Confidential: the client id and secret go in an encrypted Secret in
-     `auth` and in the app's namespace, with the same values. That is
-     `sops-secret`. Authentik reads them from its environment, so add both
+     `auth` and in the app's namespace, with the same values. `sops-secret`
+     has the steps, under "The same value in a second file". Authentik reads them from its environment, so add both
      to `global.env` in `infrastructure/gitops/apps/authentik/helmrelease.yaml`.
    - Public: the client id is a fixed readable value in the blueprint and in
      the app's configuration. There is no secret.
@@ -94,17 +95,19 @@ Something else applies when:
      that arrives first answers every request with a 404 until Authentik has
      applied the blueprint.
 
-6. Follow `gitops-change` from its preview step. The owning Flux
-   Kustomization is `apps` for the blueprint. An Ingress under
-   `infrastructure/gitops/infrastructure/` belongs to `infrastructure`.
-
-7. After Flux has applied the merge, wait for Authentik, then run
-   `just authentik-status` and read the three things in Verify. Nothing has
-   to be reconciled or restarted for a blueprint.
-
-8. Record it: the service's `auth.md`, and a row for the hostname in the
+6. Record it: the service's `auth.md`, and a row for the hostname in the
    auth inventory in
    `docs/infrastructure/configuration/authentik-app-access.md`.
+
+7. Follow `gitops-change` from its preview step. The owning Flux
+   Kustomization is `apps` for the blueprint. An Ingress under
+   `infrastructure/gitops/infrastructure/` belongs to `infrastructure`.
+   For a service that is itself new, go back to `new-service` here: its
+   last step takes both to `gitops-change` as one pull request.
+
+8. After Flux has applied the merge, wait for Authentik, then run
+   `just authentik-status` and read the three things in Verify. Nothing has
+   to be reconciled or restarted for a blueprint.
 
 ## Verify
 
@@ -151,8 +154,9 @@ pull request or after it.
 - For the client's credentials: `sops-secret`.
 - With the manifests ready: `gitops-change`, from its preview step.
 - After the merge: `cluster-health`. If sign-in fails: `troubleshoot`.
-- For a new service that brought you here: back to `new-service`, at its
-  step after the auth row.
+- For a new service that brought you here: back to `new-service` after
+  step 6, at its step that lists the directory. It opens the one pull
+  request.
 
 ## Gotchas
 
@@ -164,7 +168,7 @@ pull request or after it.
   is in the file that holds the outpost entry.
 - An OAuth2 provider created by blueprint with no `grant_types` gets an
   empty list, and every authorize call answers `invalid_request`.
-- Removing a blueprint key removes nothing from Authentik. Set the entries
+- Removing a blueprint file removes nothing from Authentik. Set the entries
   to `state: absent` first; the reference has the order.
 - A change made in the admin UI to an object a blueprint declares is
   overwritten the next time the blueprint is applied.

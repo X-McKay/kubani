@@ -43,5 +43,6 @@ pod routes, CoreDNS reachability and firewall forwarding.
   K3s on rig0 disrupts the operator's own session.
 - `just firewall-apply <host>` applies only the firewall tasks and never
   restarts K3s. It is still a change to a host; ask first.
-- A planned update of a node is `docs/infrastructure/operations/node-maintenance.md`,
-  not this skill.
+- A planned update of a node is not this skill. For sparky it is the
+  host-maintenance skill; for the others,
+  `docs/infrastructure/operations/node-maintenance.md`.

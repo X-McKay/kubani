@@ -31,8 +31,8 @@ Cluster-services namespaces managed from this repo:
 - `cache` — redis
 - `monitoring` — prometheus, grafana, alertmanager
 - `auth` — authentik
-- `ai-gateway` — agentgateway (Phase 2): model routing, API-key budgets,
-  MCP backends in Phase 4. See `.claude/rules/auth.md` and
+- `ai-gateway` — agentgateway: model routing, and the agent platform's
+  backends. See `.claude/rules/auth.md`, and for models
   `.agents/skills/gateway-onboard/SKILL.md`.
 - `temporal` — workflow orchestration
 - `vllm` — LLM inference

@@ -11,7 +11,7 @@ decides the rest.
 | A service reads it from its environment and checks callers against it | Qdrant API keys, the Redis password, FalkorDB passwords, the vLLM API keys, the broker admin token | Nothing has to be issued by anyone else: generate, set, merge, and the service and every client restart |
 | A data store holds it itself | PostgreSQL role passwords, the Authentik, Keycloak and Grafana bootstrap admins, the Trillian MySQL passwords | The store set it at first start. A new Secret changes nothing in the store, and clients then present a password it refuses. The password is changed in the store as well. Operator. One exception: the `agent_registry` role is set from its Secret by the init Job in `infrastructure/gitops/apps/agent-platform/registry-db-init-job.yaml` each time the Job runs |
 | An outside provider issues it | The Cloudflare API token, the GitHub App key and tokens, the Hugging Face token, the NAS credentials | The operator issues the new one at the provider and stages the file, and revokes the old one there after the new one is verified |
-| An identity provider issues it to a client | OIDC client secrets for Grafana, Temporal, the gateway and the agent platform | Changed at the provider and in the client's file, together. Operator, for the provider side |
+| An identity provider issues it to a client | OIDC client secrets for Grafana, Temporal, the gateway and the agent platform | Changed at the provider and in the client's file, together. For Authentik the provider side is the Secret in `auth` that the blueprint reads, and changing it restarts Authentik: ask first. For any other provider it is the operator's |
 | Derived from another value | The registry `users` file and pull secrets, the ntfy users and tokens | Minted by a script the operator runs. `docs/infrastructure/operations/pending-secrets.md` has the ntfy and Qdrant procedure |
 | A key that protects data, sessions or signatures | `secret-key` in the Authentik Secret, the vault and session payload keys of the agent platform, the Sigstore keys | Not a rotation. What the old key encrypted or signed stops being readable or verifiable. It needs its own plan with the operator |
 
@@ -55,7 +55,7 @@ key.
    old value is still in git, encrypted, in the commit before the rotation:
    `git show <commit>:<file>` into a file outside the repository, then
    extract from that file into the same check.
-7. For a gateway key or an OIDC client secret, put the date in the "Last
+7. For an OIDC client secret, put the date in the "Last
    rotated" column of the auth inventory in
    `docs/infrastructure/configuration/authentik-app-access.md`.
 
@@ -81,7 +81,8 @@ the pull request what will be briefly unavailable, and for a shared store
 
 ## After an exposure
 
-Rotate at once; do not wait for anything to be cleaned up. An exposed value
+Once the leak response says to rotate, rotate at once; do not wait for
+anything to be cleaned up. An exposed value
 stays exposed in every clone, so the rotation is what ends the risk. The
 secret-leak-response skill decides who does what first, what is cleaned up
 afterwards, and how the gap that let it through is closed.

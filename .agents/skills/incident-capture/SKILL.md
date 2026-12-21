@@ -21,6 +21,9 @@ Something else applies when:
   inference reference says how to recognise a wedged engine.
 - The fault is elsewhere in the cluster. This capture covers the `vllm`
   namespace and sparky's GPU only.
+- It is the embeddings engine. The recipes take `main` or `fast` only. Save
+  the pod's log and description by hand, and ask the operator before the
+  pod is deleted.
 
 ## Before you start
 
@@ -72,7 +75,8 @@ Something else applies when:
 - The restart. It takes the engine down for about five minutes on the main
   model.
 - A second restart in the same incident.
-- Publishing the record as a troubleshooting page, through a pull request.
+- Opening and merging the pull request that publishes the troubleshooting
+  page.
 
 ## Hand off
 

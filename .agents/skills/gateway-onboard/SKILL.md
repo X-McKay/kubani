@@ -25,9 +25,10 @@ Something else applies when:
 - A client needs its own API key. The model hostnames do not check keys
   today; see Gotchas. Turning that on changes every client at once, so it
   starts as a plan in `docs/plans/ideas/` and the operator's decision.
-- It is an MCP backend on `mcp.almckay.io`, or anything under the `agents/`
-  directory of the gateway. Those belong to the agent platform, which is
-  being redone, and no skill covers them.
+- It is an MCP backend on `mcp.almckay.io`, or an agent's backend, policy
+  or identity under the gateway's `agents/` directory. Those belong to the
+  agent platform and no skill covers them. The engine key Secrets of step 2
+  sit in that directory too, and are part of this skill.
 
 ## Before you start
 
@@ -64,12 +65,16 @@ Something else applies when:
    - An HTTPRoute for the hostname that sends each path to one of the two.
 
 2. If the engine has a key: an encrypted Secret `backend-cred-<name>` in
-   `ai-gateway`, holding the same key the engine checks, and a
-   `policies.auth.secretRef` on both backends. That is `sops-secret`.
+   the `ai-gateway` namespace, holding the same key the engine checks, and a
+   `policies.auth.secretRef` on both backends. `sops-secret` has the steps,
+   under "The same value in a second file".
 
 3. For a new hostname: a Certificate in `certificates.yaml` and an Ingress in
    `ingress-legacy-hosts.yaml`, both in the gateway's directory. The Ingress
-   points at the Service `ai`, port 80.
+   points at the Service `ai`, port 80. Copy an existing pair as it is: here
+   the Certificate has the same name as its Secret, so it and the Ingress
+   annotation describe one object. Everywhere else the annotation alone is
+   the rule.
 
 4. Check the network path. The gateway may already reach the engine:
    - A broker pod labelled `kubani.io/role: gpu-broker` listening on 8080 is
@@ -86,13 +91,13 @@ Something else applies when:
    `default-timeout-retry` targets only `ai-v1`; add the new route to its
    `targetRefs` if the model needs the same 300 seconds.
 
-7. Follow `gitops-change` from its preview step. The owning Flux
-   Kustomization is `apps`. The preview shows each new backend and route as
-   `created`, and the cluster has checked them against the CRDs.
-
-8. For a new hostname, add its row to the auth inventory in
+7. For a new hostname, add its row to the auth inventory in
    `docs/infrastructure/configuration/authentik-app-access.md` and to the
    table of external services in `AGENTS.md`.
+
+8. Follow `gitops-change` from its preview step. The owning Flux
+   Kustomization is `apps`. The preview shows each new backend and route as
+   `created`, and the cluster has checked them against the CRDs.
 
 ## Verify
 
@@ -141,8 +146,10 @@ KUBECONFIG=/home/al/.kube/config kubectl get agentgatewaybackend,httproute,certi
 - The model hostnames accept a request with no key, and with any key. The
   tailnet is the only gate. `just gateway-key <name>` writes an encrypted
   Secret that no policy reads, and no key has been issued.
-- The `model` field of a request does not route it. The hostname picks the
-  backend and the backend replaces the name.
+- The `model` field of a chat completion does not route it. The hostname
+  picks the backend and the backend replaces the name. The embeddings
+  hostname passes requests through unchanged, so there the served name is
+  required and a wrong one answers 404.
 - A backend that pins a name the engine does not serve fails every request.
   The name is also pinned in the `agents/` backends, in
   `infrastructure/gitops/apps/vllm/` and in the agent registry feed. Find

@@ -133,9 +133,10 @@ ledger or a troubleshooting page that a benchmark cannot.
 ## The model release manifest
 
 The agent registry knows each model release by a reviewed manifest,
-`infrastructure/registry/models/<engine>/<name>.yaml`. It is written after a
-benchmark result is promoted (the manifest names the promoted result as its
-evidence) and before the change that moves the engine:
+`infrastructure/registry/models/<engine>/<name>.yaml`. It is written in the
+change that moves the engine, after the Deployment is edited, because the
+feed does not render otherwise. As its evidence it names the profile's
+baseline at that moment, unless `--benchmark` names another result:
 
 ```bash
 just inference-manifest --engine <main|fast> --name <name>

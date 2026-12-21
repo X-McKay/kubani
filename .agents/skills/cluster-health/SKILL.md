@@ -1,6 +1,6 @@
 ---
 name: cluster-health
-description: Use to check the state of the running cluster - when asked for cluster status or health, whether a pushed change has landed, whether something is down, or to validate the cluster after a change, a reconcile or a host restart. Read-only checks of nodes, Flux, services, DNS, TLS, pods, events, capacity, alerts and the tailnet, ending in a report of what is wrong.
+description: Use to check the state of the running cluster - when asked for cluster status or health, whether a merged change has landed, whether something is down, or to validate the cluster after a change, a reconcile or a host restart. Read-only checks of nodes, Flux, services, DNS, TLS, pods, events, capacity, alerts and the tailnet, ending in a report of what is wrong.
 ---
 
 # Cluster health
@@ -22,7 +22,8 @@ the repository; this checks the cluster.
 ## Before you start
 
 - A kubeconfig for the cluster: `KUBECONFIG=/home/al/.kube/config`.
-- When checking a change, the commit that was pushed.
+- When checking a change, its commit on `main`. Pull requests are squashed,
+  so that is the merge commit and not the branch's.
 - Steps 1 to 7 run from any machine with the kubeconfig. Step 8 needs a
   machine on the tailnet.
 
@@ -37,9 +38,9 @@ the repository; this checks the cluster.
    failed check, 2 is an unreachable cluster. Read
    [references/checks.md](references/checks.md) when a line needs
    interpreting, or to choose a narrower mode.
-3. `just validate-flux`. The three Kustomization layers, their dependencies
-   and health checks. When checking a change, also confirm the revision Flux
-   applied is the commit that was pushed:
+3. `just validate-flux`. The `infrastructure`, `databases` and `apps`
+   Kustomizations, their dependencies and health checks. When checking a
+   change, also confirm the revision Flux applied is its commit on `main`:
 
    ```bash
    KUBECONFIG=/home/al/.kube/config flux get kustomizations -A
@@ -79,7 +80,7 @@ Report these, each with what was seen and not "healthy" as a summary:
 |---|---|
 | Nodes | How many are Ready, and which are not |
 | Validation | Passed, warnings and failed counts, and each warning or failed line |
-| Flux | Any Kustomization or HelmRelease not ready; for a change, whether the applied revision is the pushed commit |
+| Flux | Any Kustomization or HelmRelease not ready; for a change, whether the applied revision is its commit on `main` |
 | Pods | Each pod not running, with its namespace and state |
 | Capacity | Any node over its ceiling, with the figures |
 | Alerts | Active alerts and silences |

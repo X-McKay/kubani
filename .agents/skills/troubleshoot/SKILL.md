@@ -14,6 +14,8 @@ the fix is where the care goes.
 Something is failing and the cause is not known: reported by a person, by an
 alert, or by `cluster-health`.
 
+Something else applies when:
+
 - Nothing specific is failing yet and the question is "is it healthy": use
   `cluster-health` first.
 - A vLLM engine is hanging or has crashed: use `incident-capture` before
@@ -99,7 +101,7 @@ command:
   `longhorn-system`, `monitoring`, `registry`, `ai-gateway` or `kyverno`,
   including deleting a pod there.
 - Deleting a PersistentVolumeClaim, a volume or a namespace.
-- Merging the fix. A pull request is opened; the operator merges it.
+- Opening the pull request for the fix, and merging it.
 
 Reading is never an approval point, with one exception: do not print the
 value of a Secret to find out whether it is right. Compare its keys and its

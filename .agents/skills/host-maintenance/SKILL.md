@@ -98,6 +98,9 @@ Read-only, and safe to run days ahead:
    fact in the capacity ledger or a troubleshooting page without touching a
    manifest.
 
+8. For the seven days after, treat an engine stall or an Xid line in the
+   kernel log as caused by the window until shown otherwise.
+
 ## Verify
 
 1. On the node: the driver version is the intended one and no fault is
@@ -107,7 +110,8 @@ Read-only, and safe to run days ahead:
    ssh sparky 'nvidia-smi; journalctl -k -b | grep -iE "xid|nvrm" | tail -20'
    ```
 
-2. The fast model answers a real completion, then the main model:
+2. The fast model answers a real completion, then the main model, then the
+   embeddings model:
 
    ```bash
    for host in llm-fast llm; do
@@ -115,6 +119,14 @@ Read-only, and safe to run days ahead:
        -d '{"model":"x","messages":[{"role":"user","content":"Say OK"}],"max_tokens":20}' \
        | jq -c '{model, tokens: .usage.completion_tokens}'
    done
+   ```
+
+   The embeddings engine wants its served name:
+
+   ```bash
+   name=$(curl -sk -m 30 https://embeddings.almckay.io/v1/models | jq -r '.data[0].id')
+   curl -sk -m 120 https://embeddings.almckay.io/v1/embeddings -H 'Content-Type: application/json' \
+     -d "{\"model\":\"$name\",\"input\":\"ok\"}" | jq -c '{model, dims: (.data[0].embedding | length)}'
    ```
 
 3. The drift comparison is PASS. A WARN or FAIL means the platform changed
@@ -136,6 +148,7 @@ Every step that changes the host or the node is the operator's:
 - The package update, the boot target and the reboot.
 - Removing key material from the node.
 - Restarting an engine that did not come back.
+- Opening and merging a pull request for anything `just drift` turns up.
 
 An agent runs the read-only checks, the completions, the benchmark and
 `just drift`.
@@ -159,9 +172,9 @@ An agent runs the read-only checks, the completions, the benchmark and
   it.
 - A node that is Ready shows that the kubelet talks to the API server. It
   does not show that the driver works. Only a completion does.
-- Both engines start as soon as the node is back. The post step waits for
-  them in order, and nothing holds the main engine back when the fast one
-  fails. Tell the operator at once if the fast engine does not come up.
+- Every engine starts as soon as the node is back. The post step waits for
+  the fast engine and then the main one, and nothing holds the main engine
+  back when the fast one fails. Tell the operator at once if the fast engine does not come up.
 - Draining adds a pod cycle for nothing: the engines use `Recreate` and stop
   with the reboot anyway.
 - `just inference-restart` restarts the engine. It is not a check; use the

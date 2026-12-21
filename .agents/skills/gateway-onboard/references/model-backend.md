@@ -48,8 +48,9 @@ spec:
 ## The engine's key
 
 The Secret has one key, `Authorization`, holding the header value the engine
-expects. It is encrypted, lives in `ai-gateway`, and is listed in the
-kustomization beside the manifest that refers to it. The engine reads the
+expects. It is encrypted and its namespace is `ai-gateway`. The existing
+ones are files in `infrastructure/gitops/apps/ai-gateway/agents/`, listed in
+that directory's `kustomization.yaml`; put a new one beside them. The engine reads the
 same key from its own Secret in `vllm`, `llm-api-key`. Rotating one means
 rotating both and restarting the engine. Whether the gateway picks up a
 changed Secret without a restart has not been checked here, so send a real

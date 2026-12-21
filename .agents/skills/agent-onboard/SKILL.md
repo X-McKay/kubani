@@ -90,9 +90,9 @@ Something else applies when:
    It compares the source with the copy step 1 wrote, so it fails
    `agent_semantics` if it is run before the registration.
 
-5. Preview and check: follow `gitops-change` from its preview step, then
-   `change-preflight`. The change spans three Flux Kustomizations, and the
-   preview of each shows one thing:
+5. Preview and check: run the preview of `gitops-change`, its step 4, for
+   each Kustomization below, then `change-preflight`. The change spans
+   three Flux Kustomizations, and the preview of each shows one thing:
 
    | Kustomization | Shows |
    |---|---|
@@ -124,8 +124,8 @@ No session can run yet. That needs a staged and approved release.
 
 ## Approval points
 
-- Setting the repository's secrets and its variable. The pre-bash hook
-  refuses those commands; hand them to the operator.
+- Setting the repository's secrets and its variable. Hand those commands to
+  the operator. In Claude Code the pre-bash hook refuses them as well.
 - Opening and merging the pull request.
 - An Agent that asks for more than the review expects: a new model backend,
   a tool with an effect other than `remote_read`, on-behalf-of identity. Say

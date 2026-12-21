@@ -7,9 +7,9 @@ volume.
 | Class | Backed by | Used for | Tied to one node |
 |---|---|---|---|
 | `longhorn` | Replicated block storage | PostgreSQL, Qdrant, FalkorDB | No |
-| `local-path` | A directory on the node | Caches and rebuildable state | Yes |
+| `local-path` | A directory on the node | Caches and rebuildable state, and on sparky the model weights (`model-storage`), which are not rebuildable from inside the cluster | Yes |
 | `local-path-retain` | The same, kept after the claim is deleted | The PostgreSQL recovery copy | Yes |
-| `nas-smb`, `nas-nfs` | The NAS | Model weights, backups, shared data | No |
+| `nas-smb`, `nas-nfs` | The NAS | Backups and shared data. A models volume is declared and no pod mounts it | No |
 
 ## Diagnostics
 

@@ -19,7 +19,7 @@ Python dependency update and merges nothing itself.
 1. Record the old version in the commit message.
 2. Confirm the new tag exists in its registry and is built for the node it
    will run on. sparky is `aarch64`; the other nodes are `amd64`.
-3. Pin to a specific version tag or a CI sha tag. Never `latest` and never a
+3. Pin to a digest, a specific version tag or a CI sha tag. Never `latest` and never a
    bare `vX.Y` that moves, with the one exception below.
 4. Read the release notes between the two versions for a changed default, a
    removed flag or a migration.
@@ -65,6 +65,6 @@ merge.
 
 ## After the merge
 
-`KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/<name> -n <namespace>`
+`KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/<name> -n <namespace> --timeout=10m`
 and, for a chart, `KUBECONFIG=/home/al/.kube/config flux get helmreleases -n <namespace>`.
 A rollback is a revert of the commit.

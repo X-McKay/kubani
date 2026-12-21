@@ -21,6 +21,9 @@ service did. Pick the row, don't invent a new mechanism.
 | Service to service inside the cluster | Any | NetworkPolicy plus the service's native auth; never the human SSO | netpol + app config |
 | TCP protocols (Postgres, Redis, FalkorDB) | Databases | Private network and native credentials; tailnet ACL is the outer layer | SOPS secrets, Tailscale ACL |
 
+The LLM API row is the decision, not the present state: the model hostnames
+check no key yet. See the Gotchas of `.agents/skills/gateway-onboard/SKILL.md`.
+
 Full context and the per-service examples (Grafana, Temporal, FalkorDB,
 Qdrant) live in
 `docs/infrastructure/configuration/authentik-app-access.md`. This table is

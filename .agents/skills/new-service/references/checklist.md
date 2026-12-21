@@ -8,7 +8,7 @@ the service's `kustomization.yaml`.
 
 | Set | To | Note |
 |---|---|---|
-| `image` | The pushed image, by digest or CI sha tag | Never `latest` or a bare version. The image tags reference of the gitops-change skill has the rules |
+| `image` | The pushed image, by digest or CI sha tag | Never `latest` or a tag that moves. The image tags reference of the gitops-change skill has the rules |
 | `containerPort` and the `prometheus.io/port` annotation | The port the process listens on | They are two places; the Service's `targetPort` follows the port's name |
 | Probe paths | The service's real health endpoints | A wrong path keeps the pod from ever becoming Ready |
 | `runAsUser`, `runAsGroup` | The numeric user and group the image runs as | A name does not satisfy `runAsNonRoot` |

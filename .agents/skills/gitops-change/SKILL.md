@@ -13,14 +13,17 @@ reviewed in a pull request, and verified after Flux applies it.
 
 Any change to a file under `infrastructure/gitops/`, and any revert of one.
 
-Use the more specific skill when the change is one of these, and come back
-here for the pull request:
+Something else applies when the change is one of these. Start there, and
+come back here for the pull request:
 
 - How a model is served in `vllm` (image, flags, model): `inference-release`.
 - A model behind the AI gateway: `gateway-onboard`.
 - Authentik in front of a service: `authentik-app`.
-- A new service or a new namespace: `new-service` for the skeleton and what
-  to fill in; this skill carries it to the cluster.
+- A new service from plain manifests, or a namespace for one: `new-service`
+  for the skeleton and what to fill in; this skill carries it to the
+  cluster. A service installed from a Helm chart starts here.
+- An agent's files under `infrastructure/gitops/apps/agents/`:
+  `agent-onboard`. `just agent` writes them; they are never edited by hand.
 - A Secret or a credential rotation: `sops-secret` for the encrypted file;
   this skill carries it to the cluster.
 
@@ -38,6 +41,9 @@ here for the pull request:
 - A branch from an up-to-date `main`.
 
 ## Steps
+
+A skill that sends you here "from its preview step" has done steps 1 to 3
+in its own way. Start at step 4, on a branch from an up-to-date `main`.
 
 1. **Find the Flux Kustomization that owns the path.** It is the one to
    preview, reconcile and watch.
@@ -69,7 +75,7 @@ here for the pull request:
    ```
 
    It prints each object that would change, field by field, and exits 1
-   when there is any difference. Read every line. The diff should be the
+   when there is any difference. Read every line. It should show the
    change intended and nothing else; an object listed as deleted is about to
    be removed from the cluster.
 5. **Update what describes the change.**

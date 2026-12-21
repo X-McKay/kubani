@@ -14,6 +14,7 @@ does not need.
 
 - A new Deployment that this repository will own under
   `infrastructure/gitops/apps/`.
+- The namespace for one, when it does not exist yet.
 
 Something else applies when:
 
@@ -23,7 +24,7 @@ Something else applies when:
 - It is a model behind the AI gateway: `gateway-onboard`.
 - It is an agent on the agent platform: `agent-onboard`.
 - The image does not exist yet. Building and pushing it belongs to the
-  workstream that owns the code; this repository deploys an image by digest.
+  workstream that owns the code; this repository deploys an image that exists.
 
 ## Before you start
 
@@ -105,7 +106,7 @@ Before the pull request:
 After Flux has applied it:
 
 ```bash
-KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/<name> -n <namespace>
+KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/<name> -n <namespace> --timeout=10m
 KUBECONFIG=/home/al/.kube/config kubectl get pods -n <namespace> -l app.kubernetes.io/name=<name> -o wide
 KUBECONFIG=/home/al/.kube/config kubectl get endpoints,ingress,certificate -n <namespace>
 ```
@@ -142,13 +143,13 @@ KUBECONFIG=/home/al/.kube/config kubectl get endpoints,ingress,certificate -n <n
 
 - For a new namespace the preview shows `Namespace/<namespace> created` and
   then `namespaces "<namespace>" not found` for everything inside it, and
-  exits 2. That is the preview's limit: it cannot dry-run into a namespace
-  that does not exist. Flux applies a Namespace before the objects in it
+  exits 2. That is the preview's limit: it cannot check an object against
+  a namespace that does not exist. Flux applies a Namespace before the objects in it
   when one Kustomization holds both.
 - A policy for a new namespace must not go under
   `infrastructure/gitops/infrastructure/networking/`. The `infrastructure`
   Kustomization would fail on a namespace that `apps` has not created yet,
-  and `apps` waits for `infrastructure`.
+  and `apps` runs only after `infrastructure` has succeeded.
 - A NetworkPolicy named like a namespace's shared one (`allow-traefik-ingress`,
   `allow-dns-egress`, `allow-same-namespace`) replaces it and cuts off the
   other services there. The skeleton prefixes every policy with the

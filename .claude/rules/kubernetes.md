@@ -76,13 +76,13 @@ Avoid unless explicitly requested:
 - `cert-manager` — TLS certificates
 - `database` — postgres, falkordb, qdrant
 - `cache` — redis
-- `monitoring` — prometheus, grafana, alertmanager, Alloy, Loki, ntfy (Phase 0)
+- `monitoring` — prometheus, grafana, alertmanager, Alloy, Loki, ntfy
 - `auth` — authentik
-- `ai-gateway` — agentgateway (Phase 2: model routing, API-key policy, MCP
-  backends in Phase 4) — see `.agents/skills/gateway-onboard/SKILL.md`
+- `ai-gateway` — agentgateway: model routing, and the agent platform's
+  backends. For models see `.agents/skills/gateway-onboard/SKILL.md`
 - `temporal` — workflows
 - `vllm` — LLM inference
 - `registry` — cluster image registry
 - `longhorn-system` — distributed storage
 
-See `.claude/rules/gitops.md` for the full namespace inventory.
+See `.claude/rules/gitops.md` for the namespace inventory.

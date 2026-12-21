@@ -101,6 +101,21 @@ hold is the editor: `SOPS_AGE_KEY_FILE=age.key sops <file>`.
 A Secret's name, namespace, type or labels are changed the same two ways,
 never by editing the file's text (see Gotchas).
 
+### The same value in a second file
+
+A value two namespaces need is two files. Make the second with "Add a
+Secret", then set its key from the first. The value passes from one command
+to the other and is not displayed:
+
+```bash
+SOPS_AGE_KEY_FILE="$KEY" sops set <second file> '["stringData"]["<key>"]' \
+  "$(SOPS_AGE_KEY_FILE="$KEY" sops -d --extract '["stringData"]["<key>"]' <first file> | jq -Rs .)"
+```
+
+The two keys can have different names. Confirm with the comparison in
+[references/read-a-value.md](references/read-a-value.md), with the second
+file in place of the cluster: it prints `match`.
+
 ### Rotate a credential
 
 Read [references/rotation.md](references/rotation.md) first. The kind of
@@ -150,10 +165,12 @@ so check the file with the commands above.
 - Any rotation in `vllm`: every workload there restarts when its Secret
   changes, and that takes an engine down.
 - Replacing a pod in a guarded namespace so it reads the new value. Hand the
-  operator the command.
+  operator the command. The guarded namespaces are listed in
+  `docs/infrastructure/operations/claude-guards.md`.
 - Scripts that mint users or hashes:
   `infrastructure/scripts/ops/make_integration_secrets.sh` and
   `infrastructure/scripts/ops/add_registry_user.sh`. The operator runs them.
+- Opening and merging the pull request.
 
 ## Hand off
 

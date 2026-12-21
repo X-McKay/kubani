@@ -63,7 +63,7 @@ just lint                         # ansible-lint
 just firewall-apply <host>        # Firewall tasks only — never restarts K3s
 
 # Validation
-just validate-local               # Inventory + secrets + kustomize build + hooks
+just validate-local               # Inventory, secrets, kustomize build, tests, generated files, hooks
 just validate-gitops-build        # kustomize build all roots
 just validate-flux                # Flux Kustomization validation
 just validate-cluster             # Runtime cluster checks (kubectl-based, runs anywhere)
@@ -102,7 +102,7 @@ The cluster runs on a single LAN site, with K3s bound to Tailscale. Key invarian
 
 - **Topology labels** drive workload placement — use `topology.kubani.io/` labels, not hostnames
 - **Service tiers**: core (always on) → platform (always on) → optional (`replicas: 0` by default)
-- **Storage**: Longhorn for stateful data, `local-path` for caches, NAS for model weights
+- **Storage**: Longhorn for stateful data, `local-path` for caches and for the model weights on sparky, NAS for backups and shared data
 - **Network**: default-deny ingress in every operational namespace; explicit allow rules for each cross-namespace path
 - **Tailscale recovery**: K3s is bound to Tailscale via systemd drop-in — automatic route recovery on Tailscale restart
 
@@ -131,7 +131,7 @@ See [Cluster Stability Reference](docs/infrastructure/cluster/cluster-stability.
 2. **Validate locally** — `just validate-local` and any relevant `just lint` / `just check`
 3. **Before pushing** — `just pre-push-check`. Address anything `just drift`
    reports: either the documentation is stale or the cluster is.
-4. **Commit and push** — Flux reconciles GitOps changes automatically
+4. **Commit, push and open a pull request** when the operator asks — Flux reconciles `main` after the merge
 5. **Verify** — `just flux-status`, watch the affected namespace, check `kubectl rollout status` if needed
 
 For non-image manifest changes (env vars, resources, probes, network policies, etc.), edit the YAML directly. There is no longer a `kubani` CLI in this repo — image versioning and shipping happen in the workstreams that own each workload.
@@ -154,7 +154,7 @@ section names the skill that comes next.
 | Add, change, read or rotate a Secret | `sops-secret` |
 | A credential is found in plaintext, or may have leaked | `secret-leak-response` |
 | About to commit or push any change | `change-preflight` |
-| Check the running cluster, or whether a pushed change landed | `cluster-health` |
+| Check the running cluster, or whether a merged change landed | `cluster-health` |
 | Something is failing and the cause is not known | `troubleshoot` |
 | Add a new agent to the agent platform | `agent-onboard` |
 | Change how a model is served, or measure whether inference got slower | `inference-release` |

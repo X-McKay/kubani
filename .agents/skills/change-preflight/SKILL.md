@@ -53,7 +53,7 @@ When a gate fails, fix the cause and start again from step 1:
 | Secrets | Stop. Do not commit. Encrypt the file with `sops-secret`. If the value is already in a commit, follow `secret-leak-response` |
 | Manifests | The output names the root and the kustomize error; fix the manifest |
 | MCP registry not current | `just mcp render --write`, and commit what it writes |
-| Registry feed not current | `just registry-feed render --write`, and commit what it writes |
+| Agent registry feed not current | `just registry-feed render --write`, and commit what it writes |
 | Agent sync header | The output names the agent; `just agent sync <agent> --source <checkout>` rewrites it from the agent's source |
 | Drift reported | Decide which side is wrong, the document or the cluster, and fix that side. Do not silence the report |
 
@@ -70,9 +70,9 @@ None. Nothing here changes the cluster, commits or pushes.
 
 ## Hand off
 
-Commit and push when the operator has asked for that. Once Flux has applied
-the change, `cluster-health` shows whether it landed; carry the pushed commit
-to it.
+Commit and push when the operator has asked for that. Once the pull request
+is merged and Flux has applied it, `cluster-health` shows whether it landed;
+carry the merge commit to it.
 
 ## Gotchas
 

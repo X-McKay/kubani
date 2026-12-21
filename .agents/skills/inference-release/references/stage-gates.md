@@ -14,7 +14,7 @@ is undone. "Pod is Ready" is never a gate.
 | Batching or token limits | Main only | TTFT p95 on the 8k and 32k scenarios and ITL p95 at concurrency 4 within thresholds. Pick the value that wins on the live traffic mix | 48 hours | Revert the flag |
 | Weight loading | Fast, then main | The weight-load time in the engine log. No gate on serving metrics | 24 hours | Revert the flag |
 | KV cache size | Main | Prefix hit rate from `/metrics` within 5 points of the baseline over 24 hours | 72 hours | Raise the value |
-| Host (OS, driver, kernel) | Fast first after the reboot, then main | Boot to Ready, drivers load, a full `perf` PASS | 7 days | There is none short of a reimage: the host-maintenance skill has the checks that come before |
+| Host (OS, driver, kernel) | Fast first after the reboot, then main | Boot to Ready, the driver loads, a completion from each engine, and the drift comparison on main is PASS | 7 days | There is none short of a reimage: the host-maintenance skill has the checks that come before |
 
 ## Why the fast model goes first for an image
 

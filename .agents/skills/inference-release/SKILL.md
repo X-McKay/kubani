@@ -22,6 +22,8 @@ The reasoning behind the process, the suites and the thresholds are in
 
 Something else applies when:
 
+- Inference is slow and nothing is known to have changed: `troubleshoot`
+  first, to rule out a wedged or sleeping engine, then back here to measure.
 - An engine is stalled or crashed: `incident-capture`, then the restart.
 - The change is the node's OS, driver or kernel: `host-maintenance`.
 - The change is only at the gateway (a route, a timeout, the default
@@ -67,19 +69,33 @@ Something else applies when:
    just inference-promote <profile> <result>
    ```
 
-4. Deploy one stage, as one commit with the prior value in its message,
-   through `gitops-change`. An image change goes to the fast model first.
-   The main model goes in a window the operator has agreed to: each restart
-   is about five minutes without it.
+4. Make the stage one commit, with the prior value in its message. An image
+   change goes to the fast model first. The same commit carries whatever
+   pins the old value, or the gates refuse it:
+   - The image or the served name changed: a new model release manifest,
+     `release: <name>` on the engine's entry in
+     `infrastructure/registry/catalog.yaml`, and the agent registry feed
+     rendered again. Run these after editing the Deployment:
 
-5. Wait for the pod to be Ready and for one real completion, then measure:
+     ```bash
+     just inference-manifest --engine <main|fast> --name <name>
+     just registry-feed render --write
+     ```
+
+   - The served name changed: every backend that pins it. The Gotchas of
+     `gateway-onboard` say where.
+
+5. Deploy it through `gitops-change`. The main model goes in a window the
+   operator has agreed to: each restart is about five minutes without it.
+
+6. Wait for the pod to be Ready and for one real completion, then measure:
 
    ```bash
    just inference-bench <profile> candidate-<desc>
    just inference-compare <profile> docs/infrastructure/inference/benchmarks/<profile>/<result>.json
    ```
 
-6. Decide.
+7. Decide.
 
    | Verdict | Action |
    |---|---|
@@ -89,20 +105,8 @@ Something else applies when:
 
    Near a threshold, run the candidate again before deciding.
 
-7. Record it: the comparison output and the verdict in the change record,
+8. Record it: the comparison output and the verdict in the change record,
    committed with the result JSON files.
-
-8. When the image or the served name changed, write the model release
-   manifest and point the engine at it:
-
-   ```bash
-   just inference-manifest --engine <main|fast> --name <name>
-   ```
-
-   The registry feed does not render without it.
-
-9. When the served name changed, the gateway pins the old one. Follow
-   `gateway-onboard`.
 
 The gates a stage has to meet, and which model goes first for which kind of
 change, are in [references/stage-gates.md](references/stage-gates.md).
@@ -118,10 +122,11 @@ change, are in [references/stage-gates.md](references/stage-gates.md).
     | jq -c '{model, tokens: .usage.completion_tokens}'
   ```
 
+  That is the fast model; `llm.almckay.io` is the main one.
 - `just inference-compare` printed PASS, or WARN with the reason recorded.
 - The profile's `BASELINE` names the promoted result.
-- `just test` passes: it renders the registry feed, which fails on an engine
-  whose image or name has no manifest.
+- `just test` passes: it renders the agent registry feed, which fails on an
+  engine whose image or name has no manifest.
 
 ## Approval points
 
@@ -137,7 +142,7 @@ change, are in [references/stage-gates.md](references/stage-gates.md).
 - To deploy a stage: `gitops-change`.
 - If the engine wedges during a stage: `incident-capture`, then
   `just inference-restart <engine>`.
-- When the served name changed: `gateway-onboard`.
+- For the backends that pin a served name: `gateway-onboard`.
 - After the last stage: `cluster-health`.
 
 ## Gotchas
@@ -165,5 +170,8 @@ change, are in [references/stage-gates.md](references/stage-gates.md).
   counter leak. Restart that broker pod, with approval, and run it again.
 - A gate that fails in the baseline too is reported as pre-existing (WARN).
   Fix it separately.
+- The embeddings engine has no benchmark profile, release manifest, capture
+  or restart recipe. A change to it goes through `gitops-change` and is
+  checked with one embeddings request.
 - A drift run is never promoted. A WARN or FAIL on one means the platform
   changed underneath the deployment.
