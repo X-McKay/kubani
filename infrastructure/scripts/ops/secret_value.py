@@ -13,6 +13,12 @@ line, and a read that fails is an error, never a result.
 Exit status: 0 for match, copied, set, or no empty value. 1 for differ, or
 an empty value found by check. 2 when something could not be read or
 written; nothing is changed in that case.
+
+copy and generate hand the value to SOPS on standard input, so it is never
+a command-line argument, which every process on the host can read. That
+needs `sops set --value-stdin`, in SOPS 3.11 and newer; an older SOPS is
+refused. They write to an encrypted copy beside the file and put it in the
+file's place only once it reads back the same.
 """
 
 from __future__ import annotations
@@ -25,8 +31,10 @@ import json
 import os
 import secrets
 import string
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -57,9 +65,13 @@ def age_key() -> str:
     return path
 
 
-def sops(*args: str) -> subprocess.CompletedProcess:
+def sops(*args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
     env = dict(os.environ, SOPS_AGE_KEY_FILE=age_key())
-    return subprocess.run(["sops", *args], capture_output=True, env=env)
+    if stdin is None:
+        return subprocess.run(
+            ["sops", *args], capture_output=True, env=env, stdin=subprocess.DEVNULL
+        )
+    return subprocess.run(["sops", *args], capture_output=True, env=env, input=stdin)
 
 
 def keys_of(file: str) -> dict[str, str]:
@@ -126,8 +138,24 @@ def cluster_value(namespace: str, name: str, key: str) -> bytes:
     return base64.b64decode(data[key])
 
 
-def set_value(file: str, key: str, value: bytes) -> None:
-    """Write one key. The caller has already checked the value."""
+def require_value_on_stdin() -> None:
+    """Refuse a SOPS that can take the value only as an argument."""
+    shown = sops("set", "--help")
+    if shown.returncode != 0 or b"--value-stdin" not in shown.stdout:
+        raise Unreadable(
+            "this SOPS cannot read a value from standard input, so the value "
+            "would be visible to every process on the host; install SOPS 3.11 "
+            "or newer. Nothing was written"
+        )
+
+
+def write(file: str, key: str, value: bytes) -> None:
+    """Set one key, and change the file only if the new value reads back.
+
+    The caller has already checked the value. The edit is made on an
+    encrypted copy in the same directory, so a failure at any step leaves
+    the file as it was.
+    """
     present = keys_of(file)
     section = present.get(key) or next(iter(present.values()), "stringData")
     if section == "data":
@@ -137,9 +165,50 @@ def set_value(file: str, key: str, value: bytes) -> None:
             text = value.decode()
         except UnicodeDecodeError:
             raise Unreadable(f"the value is not text, and {file} holds text") from None
-    result = sops("set", file, index(section, key), json.dumps(text))
-    if result.returncode != 0:
-        raise Unreadable(f"SOPS could not write {key} in {file}; the file is unchanged")
+    require_value_on_stdin()
+
+    target = Path(file).resolve()
+    try:
+        handle, name = tempfile.mkstemp(
+            dir=target.parent, prefix=f".{target.name}.", suffix=".enc.yaml"
+        )
+        os.close(handle)
+    except OSError as error:
+        raise Unreadable(
+            f"cannot write beside {file}: {error.__class__.__name__}; "
+            "the file is unchanged"
+        ) from None
+    draft = Path(name)
+    try:
+        shutil.copyfile(target, draft)
+        shutil.copymode(target, draft)
+        result = sops(
+            "set",
+            "--value-stdin",
+            name,
+            index(section, key),
+            stdin=json.dumps(text).encode(),
+        )
+        if result.returncode != 0:
+            raise Unreadable(
+                f"SOPS could not write {key} in {file}; the file is unchanged"
+            )
+        try:
+            same = hmac.compare_digest(file_value(name, key), value)
+        except Unreadable:
+            same = False
+        if not same:
+            raise Unreadable(
+                f"{key} in {file} did not read back the same after the write; "
+                "the file is unchanged"
+            )
+        os.replace(draft, target)
+    except OSError as error:
+        raise Unreadable(
+            f"cannot write {file}: {error.__class__.__name__}; the file is unchanged"
+        ) from None
+    finally:
+        draft.unlink(missing_ok=True)
 
 
 def verdict(left: bytes, right: bytes) -> int:
@@ -167,11 +236,7 @@ def copy(args: argparse.Namespace) -> int:
     value = file_value(args.file, args.key)
     if not value:
         raise Unreadable(f"{args.key} in {args.file} is empty; nothing was written")
-    set_value(args.second_file, second_key, value)
-    if not hmac.compare_digest(file_value(args.second_file, second_key), value):
-        raise Unreadable(
-            f"{second_key} in {args.second_file} does not read back the same"
-        )
+    write(args.second_file, second_key, value)
     print(
         f"copied: {second_key} in {args.second_file} matches {args.key} in {args.file}"
     )
@@ -180,9 +245,7 @@ def copy(args: argparse.Namespace) -> int:
 
 def generate(args: argparse.Namespace) -> int:
     value = "".join(secrets.choice(ALPHABET) for _ in range(GENERATED_LENGTH)).encode()
-    set_value(args.file, args.key, value)
-    if not hmac.compare_digest(file_value(args.file, args.key), value):
-        raise Unreadable(f"{args.key} in {args.file} does not read back the same")
+    write(args.file, args.key, value)
     print(f"set: {args.key} in {args.file} is a new {GENERATED_LENGTH}-character value")
     return 0
 

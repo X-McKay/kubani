@@ -54,6 +54,11 @@ Something else applies when:
   Decrypting or changing an existing file needs `SOPS_AGE_KEY_FILE="$KEY"`.
   Pass the path; never open, print or copy the file. `just secret-value`
   finds the key the same way and needs nothing set.
+- **SOPS 3.11 or newer.** `sops --version`. `just secret-value copy` and
+  `generate` give SOPS the value on standard input, which an older SOPS
+  cannot take, and they refuse to run on one. Do not work around the refusal
+  with `sops set <file> <key> <value>`: an argument is visible to every
+  process on the host.
 
 ## Steps
 

@@ -1,7 +1,9 @@
 """secret_value.py never reports a failed read as a result, and never shows a value.
 
 SOPS and kubectl are replaced by stand-ins on PATH. The stand-in for SOPS
-treats a file's values as already decrypted, so no key is involved.
+treats a file's values as already decrypted, so no key is involved. It
+records the arguments of every call, and it takes a value for `set` only on
+standard input.
 """
 
 from __future__ import annotations
@@ -25,6 +27,10 @@ OTHER = "other-fixture-value"
 SOPS_STUB = """\
 import json, os, sys, yaml
 
+args = sys.argv[1:]
+with open(os.environ["STUB_SOPS_CALLS"], "a") as calls:
+    calls.write(json.dumps(args) + "\\n")
+
 if os.environ.get("STUB_SOPS_FAIL"):
     sys.stderr.write("stub: failed to get the data key\\n")
     sys.exit(128)
@@ -32,21 +38,40 @@ if not os.path.isfile(os.environ.get("SOPS_AGE_KEY_FILE", "")):
     sys.stderr.write("stub: no key file\\n")
     sys.exit(128)
 
-args = sys.argv[1:]
+written = os.environ["STUB_SOPS_CALLS"] + ".written"
+
+
+def split(index):
+    return json.loads("[" + index.replace("][", ",")[1:-1] + "]")
+
+
 if args[:2] == ["-d", "--extract"]:
-    section, key = json.loads("[" + args[2].replace("][", ",")[1:-1] + "]")
+    if os.environ.get("STUB_SOPS_READ_BACK_FAIL") and os.path.exists(written):
+        sys.stderr.write("stub: failed to get the data key\\n")
+        sys.exit(128)
+    section, key = split(args[2])
     doc = yaml.safe_load(open(args[3]))
     if key not in (doc.get(section) or {}):
         sys.stderr.write("stub: component not found\\n")
         sys.exit(1)
     sys.stdout.write(doc[section][key])
-elif args[:1] == ["set"]:
+elif args == ["set", "--help"]:
+    old = os.environ.get("STUB_SOPS_OLD")
+    sys.stdout.write("sops set" if old else "sops set\\n   --value-stdin\\n")
+elif args[:2] == ["set", "--value-stdin"] and len(args) == 4:
+    if os.environ.get("STUB_SOPS_OLD"):
+        sys.stderr.write("stub: flag provided but not defined\\n")
+        sys.exit(1)
     if os.environ.get("STUB_SOPS_SET_FAIL"):
         sys.exit(1)
-    section, key = json.loads("[" + args[2].replace("][", ",")[1:-1] + "]")
-    doc = yaml.safe_load(open(args[1]))
-    doc.setdefault(section, {})[key] = json.loads(args[3])
-    yaml.safe_dump(doc, open(args[1], "w"), sort_keys=False)
+    section, key = split(args[3])
+    value = json.loads(sys.stdin.read())
+    if os.environ.get("STUB_SOPS_SET_WRONG"):
+        value = "not what was asked for"
+    doc = yaml.safe_load(open(args[2]))
+    doc.setdefault(section, {})[key] = value
+    yaml.safe_dump(doc, open(args[2], "w"), sort_keys=False)
+    open(written, "w").close()
 else:
     sys.exit(64)
 """
@@ -85,12 +110,16 @@ def run(tmp_path):
         json.dumps({"data": {"token": base64.b64encode(FIRST.encode()).decode()}})
     )
 
+    calls = tmp_path / "state" / "sops-calls"
+    calls.parent.mkdir()
+
     def call(*args: str, **extra: str) -> subprocess.CompletedProcess:
         env = dict(os.environ)
         env.update(
             PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             SOPS_AGE_KEY_FILE=str(key),
             STUB_KUBECTL_JSON=str(cluster),
+            STUB_SOPS_CALLS=str(calls),
         )
         env.update(extra)
         result = subprocess.run(
@@ -103,7 +132,15 @@ def run(tmp_path):
         assert FIRST not in shown and OTHER not in shown, "a value was displayed"
         return result
 
+    call.sops_arguments = lambda: calls.read_text() if calls.exists() else ""
     return call
+
+
+def secrets_in(directory: Path) -> list[str]:
+    """Every file beside the Secrets, hidden ones included."""
+    return sorted(path.name for path in directory.glob("*.yaml")) + sorted(
+        path.name for path in directory.glob(".*")
+    )
 
 
 def test_compare_says_match_or_differ(run, tmp_path):
@@ -186,6 +223,8 @@ def test_compare_files_uses_each_files_own_key_name(run, tmp_path):
 def test_copy_sets_the_second_file_from_the_first(run, tmp_path):
     first = secret(tmp_path, "first", stringData={"password": FIRST})
     second = secret(tmp_path, "second", stringData={"postgres-password": OTHER})
+    second.chmod(0o640)
+    beside = secrets_in(tmp_path)
 
     result = run("copy", first, "password", second, "postgres-password")
 
@@ -194,6 +233,49 @@ def test_copy_sets_the_second_file_from_the_first(run, tmp_path):
     assert (
         yaml.safe_load(second.read_text())["stringData"]["postgres-password"] == FIRST
     )
+    assert second.stat().st_mode & 0o777 == 0o640
+    assert secrets_in(tmp_path) == beside, "a working copy was left behind"
+
+
+def test_copy_never_puts_the_value_in_a_command_line(run, tmp_path):
+    first = secret(tmp_path, "first", stringData={"password": FIRST})
+    second = secret(tmp_path, "second", stringData={"postgres-password": OTHER})
+
+    assert run("copy", first, "password", second, "postgres-password").returncode == 0
+
+    arguments = run.sops_arguments()
+    assert '"set", "--value-stdin"' in arguments
+    assert FIRST not in arguments
+
+
+def test_generate_never_puts_the_value_in_a_command_line(run, tmp_path):
+    file = secret(tmp_path, "fresh", stringData={"token": OTHER})
+
+    assert run("generate", file, "token").returncode == 0
+
+    value = yaml.safe_load(file.read_text())["stringData"]["token"]
+    arguments = run.sops_arguments()
+    assert '"set", "--value-stdin"' in arguments
+    assert value not in arguments
+
+
+@pytest.mark.parametrize("command", ["copy", "generate"])
+def test_a_sops_without_value_on_stdin_is_refused(run, tmp_path, command):
+    first = secret(tmp_path, "first", stringData={"password": FIRST})
+    second = secret(tmp_path, "second", stringData={"password": OTHER})
+    before = second.read_bytes()
+    beside = secrets_in(tmp_path)
+    args = (first, "password", second) if command == "copy" else (second, "password")
+
+    result = run(command, *args, STUB_SOPS_OLD="1")
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "SOPS 3.11 or newer" in result.stderr
+    assert second.read_bytes() == before
+    assert secrets_in(tmp_path) == beside
+    calls = [json.loads(line) for line in run.sops_arguments().splitlines()]
+    assert [call for call in calls if call[:1] == ["set"]] == [["set", "--help"]]
 
 
 @pytest.mark.parametrize(
@@ -203,8 +285,17 @@ def test_copy_sets_the_second_file_from_the_first(run, tmp_path):
         ("password", {"STUB_SOPS_FAIL": "1"}),
         ("blank", {}),
         ("password", {"STUB_SOPS_SET_FAIL": "1"}),
+        ("password", {"STUB_SOPS_READ_BACK_FAIL": "1"}),
+        ("password", {"STUB_SOPS_SET_WRONG": "1"}),
     ],
-    ids=["missing source key", "decrypt fails", "empty source value", "write fails"],
+    ids=[
+        "missing source key",
+        "decrypt fails",
+        "empty source value",
+        "write fails",
+        "the read after the write fails",
+        "the write stores something else",
+    ],
 )
 def test_a_copy_that_cannot_be_made_leaves_the_second_file_untouched(
     run, tmp_path, source_key, extra
@@ -212,12 +303,43 @@ def test_a_copy_that_cannot_be_made_leaves_the_second_file_untouched(
     first = secret(tmp_path, "first", stringData={"password": FIRST, "blank": ""})
     second = secret(tmp_path, "second", stringData={"postgres-password": OTHER})
     before = second.read_bytes()
+    beside = secrets_in(tmp_path)
 
     result = run("copy", first, source_key, second, "postgres-password", **extra)
 
     assert result.returncode == 2
     assert result.stdout == ""
     assert second.read_bytes() == before
+    assert secrets_in(tmp_path) == beside, "a working copy was left behind"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"STUB_SOPS_SET_FAIL": "1"},
+        {"STUB_SOPS_READ_BACK_FAIL": "1"},
+        {"STUB_SOPS_SET_WRONG": "1"},
+    ],
+    ids=[
+        "write fails",
+        "the read after the write fails",
+        "the write stores something else",
+    ],
+)
+def test_a_generate_that_cannot_be_checked_leaves_the_file_untouched(
+    run, tmp_path, extra
+):
+    file = secret(tmp_path, "fresh", stringData={"token": OTHER})
+    before = file.read_bytes()
+    beside = secrets_in(tmp_path)
+
+    result = run("generate", file, "token", **extra)
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert "the file is unchanged" in result.stderr
+    assert file.read_bytes() == before
+    assert secrets_in(tmp_path) == beside, "a working copy was left behind"
 
 
 def test_generate_writes_forty_letters_and_digits(run, tmp_path):
