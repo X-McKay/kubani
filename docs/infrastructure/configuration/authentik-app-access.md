@@ -16,27 +16,23 @@ This note captures the preferred Authentik pattern for apps exposed by the Kuban
 - Temporal Web uses native OIDC with Authentik.
 - FalkorDB Browser uses Traefik `forwardAuth` with Authentik.
 - Qdrant's HTTP ingress uses Traefik `forwardAuth` with Authentik.
-- Prometheus is not part of the current Authentik app-access surface while the
-  monitoring stack remains scaled down.
+- Prometheus uses Traefik `forwardAuth` with Authentik.
+- OpenShell and the MCP gateway use native OIDC with a public client.
 
 Native OIDC and Traefik `forwardAuth` should be the default patterns for future apps.
 
 ## Authentik Blueprints
 
-- Proxy-backed apps must be added to
-  `infrastructure/gitops/apps/authentik/blueprints-configmap.yaml`.
-- The Authentik HelmRelease mounts `authentik-blueprints` through
-  `values.blueprints.configMaps`, and Authentik instantiates blueprints labeled
-  `blueprints.goauthentik.io/instantiate: "true"`.
-- Do not attach `authentik-auth@kubernetescrd` to an Ingress until the matching
-  proxy provider and outpost assignment are present in the blueprint.
-- Keep the Traefik middleware as a transport integration only. The application,
-  provider, external host, internal host, and outpost membership belong in
-  Authentik.
-- A mounted blueprint is not automatically undone by removing its ConfigMap
-  key. First reconcile a reviewed `state: absent` blueprint in dependency
-  order, verify the objects and discovery endpoint are gone, then remove the
-  file in a follow-up cleanup revision.
+Applications, providers, groups and the outpost's provider list are declared
+in `infrastructure/gitops/apps/authentik/blueprints-configmap.yaml`. The
+Authentik HelmRelease mounts that ConfigMap into the worker, and Authentik
+applies each file by itself when it changes. The Traefik middleware is only
+the transport: the application, the provider, the hostnames and the outpost
+membership belong in Authentik.
+
+How to add, change or remove an application, and how to confirm Authentik
+applied it, is the skill `.agents/skills/authentik-app/SKILL.md`.
+`just authentik-status` prints what Authentik holds.
 
 ## Temporal
 
@@ -184,17 +180,6 @@ Phase 3.
 
 ## Validation
 
-After changing Authentik proxy blueprints:
-
-```bash
-flux reconcile helmrelease authentik -n auth
-kubectl rollout status deployment/authentik-worker -n auth
-```
-
-Unauthenticated browser routes should redirect to Authentik login, not return an
-outpost 404:
-
-```bash
-curl -skL -o /dev/null -w '%{http_code} %{url_effective}\n' https://falkordb.almckay.io/
-curl -skL -o /dev/null -w '%{http_code} %{url_effective}\n' https://qdrant.almckay.io/
-```
+`just authentik-status` shows each blueprint's status, each application and
+the providers the outpost serves. The checks after a change are in the
+"Verify" section of `.agents/skills/authentik-app/SKILL.md`.

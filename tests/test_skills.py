@@ -47,7 +47,6 @@ AGENTS_MD_MAX_BYTES = 24 * 1024
 # Skills written before the template. Remove a name in the change that refits
 # the skill; the list only shrinks.
 NOT_YET_ON_TEMPLATE = {
-    "authentik-app",
     "gateway-onboard",
     "host-maintenance",
     "incident-capture",

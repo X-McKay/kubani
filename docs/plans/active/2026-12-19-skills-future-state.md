@@ -161,7 +161,7 @@ Status: **keep** (refit to the template), **from command**, **new**.
 | `secret-leak-response` | new, operator-led | `rules/secrets.md` | none |
 | **Services and access** | | | |
 | `new-service` | new | `just new-service`, deploying-services step 1, the gitops checklist | `references/checklist.md` |
-| `authentik-app` | keep | as now | `references/examples.md` (Grafana, Temporal, FalkorDB, Qdrant), `assets/` blueprint snippets |
+| `authentik-app` | keep | as now | `references/blueprint-entries.md` (the entry shapes and the removal order); refitted 2026-12-21 with `just authentik-status` and a blueprint test |
 | `gateway-onboard` | keep | as now, without phase wording | `references/backends.md` |
 | `mcp-backend-register` | new | `configuration/mcp-backend-registry.md`, `just mcp` | `references/identity.md` |
 | **Inference and hosts** | | | |
