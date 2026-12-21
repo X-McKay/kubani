@@ -36,29 +36,63 @@ class DrillError(Exception):
     """The manifest cannot be staged as it stands."""
 
 
-def script_digest(text: str) -> str:
-    """The digest of the verifier script as the cluster will see it."""
+ANNOTATION = "kubani.io/restore-contract-digest"
+
+
+def references(text: str) -> tuple[str, dict[str, object]]:
+    """The script's digest, and each place the manifest refers to it."""
+    docs = [doc for doc in yaml.safe_load_all(text) if isinstance(doc, dict)]
     configs = [
         doc
-        for doc in yaml.safe_load_all(text)
-        if doc and doc.get("kind") == "ConfigMap" and SCRIPT_KEY in doc.get("data", {})
+        for doc in docs
+        if doc.get("kind") == "ConfigMap" and SCRIPT_KEY in (doc.get("data") or {})
     ]
-    if len(configs) != 1:
+    jobs = [doc for doc in docs if doc.get("kind") == "Job"]
+    if len(configs) != 1 or len(jobs) != 1:
         raise DrillError(
-            f"expected one ConfigMap holding {SCRIPT_KEY}, found {len(configs)}"
+            f"expected one ConfigMap holding {SCRIPT_KEY} and one Job, "
+            f"found {len(configs)} and {len(jobs)}"
         )
-    return sha256(configs[0]["data"][SCRIPT_KEY].encode()).hexdigest()
+    config, job = configs[0], jobs[0]
+    digest = sha256(config["data"][SCRIPT_KEY].encode()).hexdigest()
+    pod = ((job.get("spec") or {}).get("template") or {}).get("spec") or {}
+    mounted = [
+        (volume.get("configMap") or {}).get("name")
+        for volume in pod.get("volumes") or []
+        if "configMap" in volume
+    ]
+    return digest, {
+        "the ConfigMap's name": (config.get("metadata") or {}).get("name"),
+        "the Job's name": (job.get("metadata") or {}).get("name"),
+        f"the Job's {ANNOTATION} annotation": (
+            (job.get("metadata") or {}).get("annotations") or {}
+        ).get(ANNOTATION),
+        "the ConfigMap the Job mounts": mounted[0] if len(mounted) == 1 else mounted,
+    }
+
+
+def check(text: str) -> str:
+    """Raise unless every reference follows the script's digest. Returns the digest."""
+    digest, found = references(text)
+    name = PREFIX + digest[:12]
+    expected = dict.fromkeys(found, name)
+    expected[f"the Job's {ANNOTATION} annotation"] = f"sha256:{digest}"
+    wrong = [
+        f"{where} is {found[where]!r}, and the script's digest makes it {expected[where]!r}"
+        for where in found
+        if found[where] != expected[where]
+    ]
+    if wrong:
+        raise DrillError(
+            "the manifest does not match its script: " + "; ".join(wrong)
+        )
+    return digest
 
 
 def stage(text: str, drill_date: str) -> tuple[str, str, str]:
     """Return the manifest staged for `drill_date`, and the old and new Job names."""
-    old = script_digest(text)
+    old = check(text)
     old_name = PREFIX + old[:12]
-    if old_name not in text or f"sha256:{old}" not in text:
-        raise DrillError(
-            "the names in the manifest do not match its script's digest; "
-            "fix that by hand before staging a drill"
-        )
 
     existing = DRILL.search(text)
     if existing:
@@ -75,10 +109,11 @@ def stage(text: str, drill_date: str) -> tuple[str, str, str]:
         line = f"{shebang['indent']}# Restore drill: {drill_date}\n"
         text = text[: shebang.end()] + line + text[shebang.end() :]
 
-    new = script_digest(text)
+    new, _ = references(text)
     text = text.replace(old_name, PREFIX + new[:12]).replace(
         f"sha256:{old}", f"sha256:{new}"
     )
+    check(text)
     return text, old_name, PREFIX + new[:12]
 
 
