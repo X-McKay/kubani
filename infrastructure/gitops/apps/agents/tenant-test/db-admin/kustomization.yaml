@@ -1,11 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# The hand-over to the registry (docs/infrastructure/configuration/agent-registry.md):
+# Flux leaves these objects on the cluster when this directory leaves the list in
+# ../../kustomization.yaml. Rehearsed 2026-11-18 (#432 to #435). This block sits above
+# `resources:` because `just agent stage` appends to a list that ends the file.
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
 resources:
   - agent.yaml
   - agentrelease.yaml
   - agentrelease-v0.1.2.yaml
-# The hand-over to the registry (docs/infrastructure/configuration/agent-registry.md):
-# Flux leaves these objects on the cluster when this directory leaves the list in
-# ../../kustomization.yaml. Rehearsed 2026-11-18 (#432 to #435).
-commonAnnotations:
-  kustomize.toolkit.fluxcd.io/prune: disabled
+  - agentrelease-v0.1.3.yaml

@@ -1,5 +1,5 @@
-# Synced from X-McKay/zetra-agents agents/investigator/deploy/agent.yaml at 202768dac41b0a9c64eed4b27f938530e57ffda5
-# sha256:646c9cf7110ee84530b6f6bf55449243e64d34742409c630cb072e28d94eb9d8 of the body below; do not hand-edit.
+# Synced from X-McKay/zetra-agents agents/investigator/deploy/agent.yaml at 852f1ec42bc2b1a00fbb430db43436bc25b1b6f7
+# sha256:6f53aeb38bf5e8446a25fd09687afdf1eec72c8343aaa30e84aa6dbb284c2582 of the body below; do not hand-edit.
 # Change deploy/agent.yaml in the source repository, then: just agent sync investigator --source PATH
 # Agent (spec 6.1): the capabilities security review approves. Kubani holds the copy that
 # is applied; this file is its source and the input to `just release investigator`.
@@ -19,7 +19,7 @@ spec:
   capabilities:
     models:
       - backend: llm-main
-        models: [Qwen3.6-35B-A3B-NVFP4]
+        models: [main]
         budget: {tokensPerDay: 5000000, tokensPerSession: 200000}
     mcp:
       - backend: kubernetes
