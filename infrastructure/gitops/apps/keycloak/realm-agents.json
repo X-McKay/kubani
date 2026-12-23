@@ -242,7 +242,7 @@
       "storeToken": false,
       "firstBrokerLoginFlowAlias": "first broker login",
       "config": {
-        "issuer": "https://auth.almckay.io/application/o/keycloak-agents/",
+        "issuer": "http://authentik-server.auth.svc.cluster.local/application/o/keycloak-agents/",
         "authorizationUrl": "https://auth.almckay.io/application/o/authorize/",
         "tokenUrl": "http://authentik-server.auth.svc.cluster.local/application/o/token/",
         "userInfoUrl": "http://authentik-server.auth.svc.cluster.local/application/o/userinfo/",
@@ -257,7 +257,7 @@
         "pkceEnabled": "true",
         "pkceMethod": "S256",
         "syncMode": "FORCE",
-        "x-confirm-from-export": "Authentik provider/application slug keycloak-agents must be created by an Authentik blueprint (pending-secrets.md). Back-channel URLs use the in-cluster Service; the issuer stays the public URL Authentik puts in iss."
+        "x-confirm-from-export": "Authentik provider/application slug keycloak-agents comes from the blueprint kubani-keycloak-agents.yaml. Authentik builds iss from the host of the token request, and tokenUrl is the in-cluster Service (auth pods have no egress to Traefik), so issuer is the in-cluster URL."
       }
     }
   ],
