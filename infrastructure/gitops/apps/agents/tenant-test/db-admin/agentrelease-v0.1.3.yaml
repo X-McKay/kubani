@@ -1,0 +1,40 @@
+# yamllint disable rule:line-length
+# Exact signed db-admin/v0.1.3 assets; SHA256SUMS verified by `just agent stage`.
+apiVersion: agentplatform.io/v1alpha1
+kind: AgentRelease
+metadata:
+  name: db-admin-2026-12-23-6e321946
+  namespace: tenant-test
+spec:
+  agent: db-admin
+  image: registry.almckay.io/agents/db-admin@sha256:6e321946bc91449e9eec65a92a92d214b916066fd04a8764acbda739105643ff  # pragma: allowlist secret (verified public release fingerprint)
+  manifestSha256: d843d5ab250d86a6fdaff0ccb3167c62c881acce9ee4254bd4346fac08406394  # pragma: allowlist secret (verified public release fingerprint)
+  policySha256: bc195437c9c5547ebfa48fff578640e02622e119b996234dc3820a01eaa6d0a5  # pragma: allowlist secret (verified public release fingerprint)
+  lockSha256: 1ddce7cb9267acd5589dfce9201d0596ed93eed082f49c0026c3c0439551a43a  # pragma: allowlist secret (verified public release fingerprint)
+  buildRevision: 852f1ec42bc2b1a00fbb430db43436bc25b1b6f7  # pragma: allowlist secret (verified public release fingerprint)
+  approval:
+    approved: false
+  declaration:
+    owner: 4785437+X-McKay@users.noreply.github.com
+    description: Read-only database health adviser using redacted monitoring views
+      through agentgateway
+    identity:
+      mode: agent
+    capabilities:
+      models:
+      - backend: llm-main
+        models:
+        - main
+        budget:
+          tokensPerDay: 1000000
+          tokensPerSession: 200000
+      mcp:
+      - backend: postgres-admin
+        effect: remote_read
+        tools:
+        - execute_sql
+        delegation: inherit
+    runtime:
+      cpu: '1'
+      memory: 2Gi
+      ttlSeconds: 900
