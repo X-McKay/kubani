@@ -1030,8 +1030,12 @@ repository. `check-sync --source` then reports a switched-off agent as `ok`
 switched off here`) and any other agent whose source has gone as `fail`.
 
 Retired this way on 2026-11-27: `conformance-budget-day-retry`,
-`conformance-budget-day-retry2` and `skill-rehearsal`. An agent the registry
-owns is switched off with `just agent disable <agent>` instead (below).
+`conformance-budget-day-retry2` and `skill-rehearsal`. On 2026-12-23:
+`conformance`, `conformance-b`, `conformance-checkpoint` and
+`conformance-protocol`, the four fixtures whose releases name
+`Qwen3.6-35B-A3B-NVFP4`; they are not carried to the model that replaces it. An
+agent the registry owns is switched off with `just agent disable <agent>`
+instead (below).
 
 ### Test fixtures and agents meant for use
 
