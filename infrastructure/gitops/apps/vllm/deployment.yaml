@@ -32,10 +32,10 @@ spec:
           effect: "NoSchedule"
       containers:
         - name: vllm
-          # Upstream vLLM for DGX Spark / GB10 (ARM64 + CUDA 12.9, per the
-          # -cu129 tag suffix). v0.27.1 is the current production image;
-          # the prior image is kept cached on sparky for fast rollback.
-          image: vllm/vllm-openai:v0.30.0-aarch64
+          # vLLM nightly of 2026-12-18, pinned by digest: Qwen4MoeForConditional-
+          # Generation is not in any release up to v0.35.0. Move to v0.36.0 when
+          # it is out. Prior image, cached on sparky: v0.30.0-aarch64.
+          image: vllm/vllm-openai:nightly-aarch64@sha256:3fa8ee935b2797c7268ad98b35cb5a90298dd3a8bfcc73928a982014fe223140
           ports:
             - containerPort: 8000
               name: http
@@ -60,9 +60,12 @@ spec:
             # Disable Ray memory monitor for UMA architecture (GB10)
             - name: RAY_memory_monitor_refresh_ms
               value: "0"
-            # Required for Marlin MoE kernels on GB10 per forum recipe
-            - name: VLLM_MARLIN_USE_ATOMIC_ADD
-              value: "1"
+            # FlashInfer compiles kernels on the first start, which can outlast
+            # the default 600 s; keep them on the cache volume for later starts.
+            - name: FLASHINFER_WORKSPACE_BASE
+              value: /cache/flashinfer
+            - name: VLLM_ENGINE_READY_TIMEOUT_S
+              value: "3600"
             # Sleep-mode control endpoints (/sleep, /wake_up, /is_sleeping).
             # Dev-only by design: reachable solely from the gpu-broker via
             # the ClusterIP-only llm-engine Service; the public path goes
@@ -81,31 +84,17 @@ spec:
                   name: llm-api-key
                   key: VLLM_API_KEY_MAIN
           command: ["sh", "-c"]
-          # Flags per the nvidia/Qwen3.6-35B-A3B-NVFP4 model card's DGX
-          # Spark recipe (quantization auto-detected from hf_quant_config):
-          #   --kv-cache-dtype fp8        checkpoint is calibrated for FP8 KV
-          #   --attention-backend flashinfer
-          #   --moe-backend marlin        Spark-recommended for NVFP4 MoE
-          #   --max-num-seqs 4            Spark-recommended batch bound
-          #   --tool-call-parser qwen3_xml  (card recipe; replaces the FP8
-          #                               era's qwen3_coder)
+          # Flags per the vLLM recipe for Qwen4-35B-A3B on DGX Spark
+          # (quantization auto-detected from the checkpoint):
+          #   --kv-cache-dtype nvfp4      the model is trained for NVFP4 KV
+          #   --attention-config.indexer_kv_dtype fp8   QSA indexer cache
+          #   --language-model-only       skips the vision encoder
+          #   --max-num-seqs 4            kept from the Qwen3.6 deployment
           #   --enable-sleep-mode         level-1 sleep via the gpu-broker;
           #                               level 2 is banned (corrupts output,
-          #                               validated 2026-08-16 on the fast
-          #                               model — /wake_up does not reload
-          #                               discarded weights)
-          # Deliberately deferred from the card recipe until this boot
-          # qualifies (re-add as separate optimization commits):
-          #   --speculative-config (MTP)  broke with NVFP4 on v0.17
-          #                               (shape mismatch, commit 7a56292);
-          #                               retried as roadmap stage 1.3 on
-          #                               v0.30.0 with the Triton draft
-          #   --async-scheduling          stage 1.2 FAILED 2026-10-01: ITL p95 +45-95%, soak pause
-          #   --load-format instanttensor  stage 1.5 FAILED 2026-10-01:
-          #                               io_uring_register_buffers "Cannot
-          #                               allocate memory" (RLIMIT_MEMLOCK in
-          #                               the container); fastsafetensors is
-          #                               not a choice in any upstream image
+          #                               validated 2026-08-16)
+          # Attention, GDN and MoE backends are left to vLLM's defaults: the
+          # values pinned for Qwen3.6 were tuned for that architecture.
           args:
             - |
               exec vllm serve "$LLM_MODEL_PATH" \
@@ -119,32 +108,32 @@ spec:
                 --max-model-len "$LLM_MAX_MODEL_LEN" \
                 --max-num-batched-tokens "$LLM_MAX_NUM_BATCHED_TOKENS" \
                 --max-num-seqs 4 \
-                --kv-cache-dtype fp8 \
-                --attention-backend flashinfer \
-                --gdn-prefill-backend triton \
-                --speculative-config '{"method":"mtp","num_speculative_tokens":3,"moe_backend":"triton"}' \
-                --moe-backend marlin \
+                --kv-cache-dtype nvfp4 \
+                --attention-config.indexer_kv_dtype fp8 \
+                --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}' \
+                --language-model-only \
+                --disable-flashinfer-autotune \
                 --enable-chunked-prefill \
                 --enable-prefix-caching \
                 --enable-auto-tool-choice \
-                --tool-call-parser qwen3_xml \
-                --reasoning-parser qwen3 \
+                --tool-call-parser qwen4 \
+                --reasoning-parser qwen4 \
                 --enable-sleep-mode
           resources:
             # GB10 is unified memory: CUDA allocations (weights, KV pool,
-            # activations) are not charged to the container cgroup, whose
-            # working set here is ~9 GiB CPU-side. The request is sized to
-            # the real GPU-resident footprint instead — ~24 GiB weights +
-            # non-torch, ~21 GiB KV pool, plus activations (see
+            # activations) are not charged to the container cgroup; the ~19 GiB
+            # host-memory n-gram table is. The request is sized to
+            # the real GPU-resident footprint instead — ~25 GiB weights,
+            # 12 GiB KV pool, activations and that table (see
             # model-config.yaml) — so the scheduler stops being blind to
             # it (roadmap 0.4). No CPU limit: a memory limit here only
             # bounds CPU-side RSS and cannot OOM-kill a healthy engine, so
             # it is set with headroom, not tightly to the request.
             requests:
               cpu: "2"
-              memory: 48Gi
+              memory: 64Gi
             limits:
-              memory: 56Gi
+              memory: 72Gi
               nvidia.com/gpu: "1"
           volumeMounts:
             - name: model-cache
@@ -157,10 +146,9 @@ spec:
             httpGet:
               path: /health
               port: http
-            # Allow up to 15 minutes for model loading.
-            # Qwen3.6-35B-A3B-FP8 is ~35 GB on disk; MoE weight load +
-            # GDN/SSM kernel compile + FlashInfer init are slow on cold start.
-            failureThreshold: 90
+            # Allow up to 60 minutes: 44 GiB of weights, and the first start
+            # compiles FlashInfer kernels.
+            failureThreshold: 360
             periodSeconds: 10
           livenessProbe:
             httpGet:
@@ -193,9 +181,9 @@ spec:
             httpGet:
               path: /health
               port: capture
-            # Capture forwards probes to the engine, which can take 15 minutes
+            # Capture forwards probes to the engine, which can take 60 minutes
             # to load. Defer sidecar liveness until that first successful boot.
-            failureThreshold: 90
+            failureThreshold: 360
             periodSeconds: 10
           readinessProbe:
             httpGet:

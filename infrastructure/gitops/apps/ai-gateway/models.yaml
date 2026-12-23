@@ -39,7 +39,7 @@ spec:
   ai:
     provider:
       openai:
-        model: Qwen3.6-35B-A3B-NVFP4
+        model: Qwen4-35B-A3B-NVFP4
       host: llm-api.vllm.svc.cluster.local
       port: 8000
   policies:
@@ -93,7 +93,7 @@ spec:
       - providers:
           - name: main
             openai:
-              model: Qwen3.6-35B-A3B-NVFP4
+              model: Qwen4-35B-A3B-NVFP4
             host: llm-api.vllm.svc.cluster.local
             port: 8000
             policies:

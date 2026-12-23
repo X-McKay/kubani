@@ -17,7 +17,7 @@ data:
     # integration; leases stay disabled on both instances until then.
     engines:
       main:
-        # nvidia/Qwen3.6-35B-A3B-NVFP4 at 0.4 util: ~24GB KV pool,
+        # nvidia/Qwen4-35B-A3B-NVFP4 at 0.4 util: 12GiB KV pool,
         # under the 40GB wake-burst cap (vllm#50011 amendment).
         # Capture preserves requests and records backend-key equality for T7.
         base_url: http://llm-engine.vllm.svc.cluster.local:8001
