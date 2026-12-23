@@ -1304,7 +1304,18 @@ class RetiredAgentTests(unittest.TestCase):
 
     def test_the_retired_agents_of_this_repository_are_switched_off_and_nothing_else_is(self):
         off = sorted(d.agent for d in layout.agent_dirs(ROOT) if layout.switched_off(d))
-        self.assertEqual(off, ["conformance-budget-day-retry", "conformance-budget-day-retry2", "skill-rehearsal"])
+        self.assertEqual(
+            off,
+            [
+                "conformance",
+                "conformance-b",
+                "conformance-budget-day-retry",
+                "conformance-budget-day-retry2",
+                "conformance-checkpoint",
+                "conformance-protocol",
+                "skill-rehearsal",
+            ],
+        )
 
 
 FIXTURE_LABEL = """patches:

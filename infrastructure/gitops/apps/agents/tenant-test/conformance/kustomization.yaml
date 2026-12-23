@@ -4,6 +4,11 @@ kind: Kustomization
 # A platform test fixture, not an agent for use: `just agent ls` leaves it out unless --all is given.
 # The label is set here, not in its source, so agent.yaml stays the source's bytes. This block sits
 # above `resources:` because `just agent stage` appends to a list that ends the file.
+# Retired 2026-12-23: its release names Qwen3.6-35B-A3B-NVFP4, which the agents gateway refuses once
+# llm-main serves Qwen4-35B-A3B-NVFP4 (#461), and it is not carried to the new model. The Agent is
+# switched off here, not in its source. Its releases, reports and ledgers stay as the record: the
+# controller sets Enabled=False and the policy service denies every release. Remove `spec.enabled`
+# from this patch to switch the Agent on again; it then needs a release that names the alias `main`.
 patches:
   - patch: |-
       apiVersion: agentplatform.io/v1alpha1
@@ -13,6 +18,8 @@ patches:
         namespace: tenant-test
         labels:
           agentplatform.io/purpose: fixture
+      spec:
+        enabled: false
 resources:
   - agent.yaml
   - agentrelease.yaml
