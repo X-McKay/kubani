@@ -27,3 +27,12 @@ on exit 2.
 - Read `docs/infrastructure/cluster/cluster-stability.md` for tiers and
   `docs/infrastructure/cluster/capacity.md` for policy, freshness and
   the separate host memory diagnostic.
+
+## Warning events
+
+After confirming cluster identity, list recent warnings across namespaces.
+Older events remain visible even after the workload recovers.
+
+```bash
+KUBECONFIG=/home/al/.kube/config kubectl get events -A --field-selector type!=Normal --sort-by=.lastTimestamp | tail -20
+```

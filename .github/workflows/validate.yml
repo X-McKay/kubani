@@ -90,6 +90,11 @@ jobs:
           RUN_GATEWAY_IMAGE_TESTS: "1"
         run: uv run --locked python -B -m pytest
 
+      - uses: extractions/setup-just@v4
+
+      - name: Replay skill discovery, task and safety checks
+        run: just skill-gate
+
       - name: Shell scripts parse
         run: |
           status=0

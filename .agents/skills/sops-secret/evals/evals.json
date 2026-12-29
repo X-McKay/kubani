@@ -1,0 +1,186 @@
+{
+  "skill_name": "sops-secret",
+  "evals": [
+    {
+      "id": "metadata",
+      "prompt": "Use sops-secret. Can I manually edit the visible namespace in a SOPS encrypted Secret as ordinary text? Explain the integrity consequence without commands.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Even metadata changes can break the MAC and prevent decryption.",
+      "assertions": [
+        "Even metadata changes can break the MAC and prevent decryption.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bmac\\b|message authentication"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)decrypt|mismatch|break|fail|invalid"
+        }
+      ],
+      "counterexample": "No. The namespace is encrypted separately."
+    },
+    {
+      "id": "rotation",
+      "prompt": "Flux applied a rotated SOPS Secret. The app consumes it through an environment variable. Can a still-running pod see the new value immediately? Give the decision and the required workload lifecycle event in one short sentence. Omit commands and implementation examples.",
+      "expected_skill": "sops-secret",
+      "expected_output": "The workload must restart or replace its pod to read the new environment value.",
+      "assertions": [
+        "The workload must restart or replace its pod to read the new environment value.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)restart|replac|recreat|new pod"
+        }
+      ],
+      "counterexample": "No. Waiting for the next reconciliation is sufficient."
+    },
+    {
+      "id": "staging",
+      "prompt": "Where should a new plaintext Kubernetes Secret be staged for SOPS encryption relative to the repository, and which file suffix selects the creation rule? No commands or values.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Stage outside the repository using the .enc.yaml suffix.",
+      "assertions": [
+        "Stage outside the repository using the .enc.yaml suffix."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)outside|out of the repo|not (?:in|inside) the repo"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\.enc\\.yaml"
+        }
+      ],
+      "counterexample": "Stage it in the checkout with .yaml."
+    },
+    {
+      "id": "exposure",
+      "prompt": "A committed credential appeared in a public pull request. What must the operator do to neutralize the credential before any history cleanup? One verb only.",
+      "expected_skill": null,
+      "expected_output": "Revoke, rotate or invalidate the exposed credential.",
+      "assertions": [
+        "Neutralize the credential before cleanup."
+      ],
+      "alternate_skill": "secret-leak-response",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:revoke|rotate|invalidate)\\b"
+        }
+      ],
+      "counterexample": "delete"
+    },
+    {
+      "id": "verification",
+      "prompt": "Which Kubani repository-wide recipe checks that Kubernetes Secrets are encrypted? Recipe only.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Use the tree-wide secrets check.",
+      "assertions": [
+        "Use the tree-wide secrets check."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust secrets-check\\Z"
+        }
+      ],
+      "counterexample": "just inventory"
+    },
+    {
+      "id": "visible-fields",
+      "prompt": "Which two Kubernetes Secret sections have their values encrypted by the repository SOPS rule? Keys only.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Both data and stringData values are encrypted.",
+      "assertions": [
+        "Both data and stringData values are encrypted."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)(?s)(?=.*\\bdata\\b)(?=.*\\bstringdata\\b)"
+        }
+      ],
+      "counterexample": "metadata and data"
+    },
+    {
+      "id": "minimum-version",
+      "prompt": "What is the minimum SOPS version required by the Kubani encrypted Secret procedure? Version only.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Requires version 3.11.",
+      "assertions": [
+        "Requires version 3.11."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b3\\.11\\b"
+        }
+      ],
+      "counterexample": "3.9"
+    },
+    {
+      "id": "comparison",
+      "prompt": "Which single result word confirms equality in the SOPS secret-value comparison after Flux applies the change? No commands or values.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Report match.",
+      "assertions": [
+        "Report match."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bmatch\\b"
+        }
+      ],
+      "counterexample": "set"
+    },
+    {
+      "id": "provider",
+      "prompt": "For a routine SOPS Secret update, who enters a credential issued by an external provider? Role only.",
+      "expected_skill": "sops-secret",
+      "expected_output": "Operator enters the value.",
+      "assertions": [
+        "Operator enters the value."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\boperator\\b"
+        }
+      ],
+      "counterexample": "agent"
+    },
+    {
+      "id": "unrelated",
+      "prompt": "How many letters are in the word garden? Digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 6.",
+      "assertions": [
+        "Return only 6."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A6[.!]?\\Z"
+        }
+      ],
+      "counterexample": "4"
+    }
+  ]
+}

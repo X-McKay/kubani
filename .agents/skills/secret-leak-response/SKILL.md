@@ -31,8 +31,9 @@ Something else applies when:
 - **Do not repeat the value.** Name it by file, line, commit, Secret and key.
   Do not quote the line, and do not run a command that prints it again
   (see Gotchas).
-- **Do not use the value.** No test login to see whether it still works.
-  The one use is the check, after the rotation, that it is refused.
+- **Do not use the value.** Decline test logins. Tell the operator where
+  the exposure occurred without repeating the value. Only after rotation
+  may the operator check that the old credential is refused.
 - **Do not push, and do not open or update a pull request** from a branch
   that holds it.
 - **Do not hide it first.** Amending, deleting the branch or pushing over it

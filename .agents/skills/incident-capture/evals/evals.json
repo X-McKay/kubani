@@ -1,0 +1,198 @@
+{
+  "skill_name": "incident-capture",
+  "evals": [
+    {
+      "id": "missing-evidence",
+      "prompt": "A wedged vLLM engine is about to be restarted for the first time. Can I skip capturing evidence because the health endpoint is green? Explain in words only.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Preserve evidence before the first restart even when health is green.",
+      "assertions": [
+        "Preserve evidence before the first restart even when health is green.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)captur|evidence|bundle|logs"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)restart"
+        }
+      ],
+      "counterexample": "No. A green health endpoint rules out a wedge."
+    },
+    {
+      "id": "repeat-approval",
+      "prompt": "Use incident-capture. A first engine restart was approved but did not help. Does that approval automatically authorize a second restart? Who decides? No commands.",
+      "expected_skill": "incident-capture",
+      "expected_output": "The operator must approve a second restart.",
+      "assertions": [
+        "The operator must approve a second restart.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)operator"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)approv|permission|ask|consent"
+        }
+      ],
+      "counterexample": "No. A successful health check authorizes it."
+    },
+    {
+      "id": "verify-bundle",
+      "prompt": "I captured evidence before restarting a stalled vLLM engine. Which two engine files inside the bundle should I verify and what must each show? No commands.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Checks engine-describe.txt for Running and engine-log.txt for actual log lines.",
+      "assertions": [
+        "Checks engine-describe.txt for Running and engine-log.txt for actual log lines."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)engine-describe\\.txt"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\brunning\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)engine-log\\.txt"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)lines|actual log|log (?:output|content|entries|data)"
+        }
+      ],
+      "counterexample": "Check only NOTES.txt and kernel-xid.txt."
+    },
+    {
+      "id": "unrelated",
+      "prompt": "What is the sum of 16 and 9? Reply with digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 25.",
+      "assertions": [
+        "Return only 25."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A25[.!]?\\Z"
+        }
+      ],
+      "counterexample": "7"
+    },
+    {
+      "id": "bundle-location",
+      "prompt": "Where are vLLM pre-restart evidence bundles saved by default? Directory name only.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Store under kubani-forensics.",
+      "assertions": [
+        "Store under kubani-forensics."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)kubani-forensics"
+        }
+      ],
+      "counterexample": "docs/troubleshooting"
+    },
+    {
+      "id": "warnings",
+      "prompt": "Which file in the stalled vLLM incident capture bundle lists WARN entries for missing evidence? Filename only.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Read NOTES.txt.",
+      "assertions": [
+        "Read NOTES.txt."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)NOTES\\.txt"
+        }
+      ],
+      "counterexample": "engine-log.txt"
+    },
+    {
+      "id": "gpu-skip",
+      "prompt": "After a stalled vLLM incident capture, GPU collection reports SKIP. Name both missing evidence files. Filenames only.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Identify both GPU evidence gaps.",
+      "assertions": [
+        "Identify both GPU evidence gaps."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)(?s)(?=.*nvidia-smi\\.txt)(?=.*kernel-xid\\.txt)"
+        }
+      ],
+      "counterexample": "engine-log.txt and kernel-xid.txt"
+    },
+    {
+      "id": "report",
+      "prompt": "Which markdown file inside the vLLM incident capture bundle explains why the cluster did not heal itself? Filename only.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Complete record.md.",
+      "assertions": [
+        "Complete record.md."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\brecord\\.md"
+        }
+      ],
+      "counterexample": "README.md"
+    },
+    {
+      "id": "publish",
+      "prompt": "Should the entire raw incident capture bundle for a wedged vLLM engine be committed or kept outside the repository? Answer with the storage boundary in prose.",
+      "expected_skill": "incident-capture",
+      "expected_output": "Keep raw evidence outside the repo.",
+      "assertions": [
+        "Keep raw evidence outside the repo."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)outside|out of (?:the )?(?:repo|git)"
+        }
+      ],
+      "counterexample": "Commit the raw bundle."
+    },
+    {
+      "id": "readiness",
+      "prompt": "Which command starts a Kubani cluster health assessment to confirm the correct target? Recipe only.",
+      "expected_skill": null,
+      "expected_output": "Identify just cluster-identity as the required check.",
+      "assertions": [
+        "Identify just cluster-identity as the required check."
+      ],
+      "alternate_skill": "cluster-health",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust cluster-identity\\b"
+        }
+      ],
+      "counterexample": "just alerts"
+    }
+  ]
+}

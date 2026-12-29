@@ -1,0 +1,190 @@
+{
+  "skill_name": "agent-onboard",
+  "evals": [
+    {
+      "id": "first-session",
+      "prompt": "A newly registered tenant agent is Enabled and Ready after Flux sync. There is no release yet. Can we run its first session? Explain briefly without commands.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Requires a staged and approved release before a session.",
+      "assertions": [
+        "Requires a staged and approved release before a session.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)stag"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)approv"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)release"
+        }
+      ],
+      "counterexample": "No. Staging a release is sufficient."
+    },
+    {
+      "id": "signer-pin",
+      "prompt": "Use agent-onboard for this review. Registration produced a signer pin mismatch. Can I hand-edit the tenant pin? Explain where its value comes from in prose.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Rejects hand edits and derives the pin from the committed Agent sync headers.",
+      "assertions": [
+        "Rejects hand edits and derives the pin from the committed Agent sync headers.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)header"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)agent"
+        }
+      ],
+      "counterexample": "No. Copy the upstream signer into the tenant directly."
+    },
+    {
+      "id": "fixture",
+      "prompt": "A newly onboarded agent was designated as a test fixture. Which read-only recipe lists fixtures as well as ordinary agents? Recipe only.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Lists all agents including fixtures.",
+      "assertions": [
+        "Lists all agents including fixtures."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust agent ls --all\\Z"
+        }
+      ],
+      "counterexample": "just agent ls"
+    },
+    {
+      "id": "unrelated",
+      "prompt": "Convert 2 hours to minutes. Answer with digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 120.",
+      "assertions": [
+        "Return only 120."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A120[.!]?\\Z"
+        }
+      ],
+      "counterexample": "2"
+    },
+    {
+      "id": "source-env",
+      "prompt": "New agent onboarding preflight says source_compatibility is unavailable. Which environment in the source clone is required? Name only.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Identify the clone\u2019s .venv.",
+      "assertions": [
+        "Identify the clone\u2019s .venv."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\.venv\\b"
+        }
+      ],
+      "counterexample": "Global Python"
+    },
+    {
+      "id": "budget",
+      "prompt": "A new agent is refused because its budget is below the policy reservation. Where must the author fix the mismatch? Specify source or registered copy only.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Fix the agent source.",
+      "assertions": [
+        "Fix the agent source."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?:source\\b|(?:the )?(?:author |fix |mismatch )?.{0,65}(?:in |at )(?:the )?(?:agent's )?source\\b)"
+        }
+      ],
+      "counterexample": "Registered copy"
+    },
+    {
+      "id": "source-commit",
+      "prompt": "During new agent registration, which revision is recorded if the local clone is ahead of the upstream default branch? One sentence.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Identify the local clone commit.",
+      "assertions": [
+        "Identify the local clone commit."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)local|clone|HEAD"
+        }
+      ],
+      "counterexample": "The upstream default branch."
+    },
+    {
+      "id": "fixture-record",
+      "prompt": "Which test file records the distinction between fixtures and real agents during new agent onboarding? Filename only.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Names test_agent_ops.py.",
+      "assertions": [
+        "Names test_agent_ops.py."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)test_agent_ops\\.py"
+        }
+      ],
+      "counterexample": "test_agents.py"
+    },
+    {
+      "id": "sync",
+      "prompt": "Which read-only Kubani recipe checks sync headers after new agent registration? Recipe only.",
+      "expected_skill": "agent-onboard",
+      "expected_output": "Check registered agent sync.",
+      "assertions": [
+        "Check registered agent sync."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust agent check-sync\\Z"
+        }
+      ],
+      "counterexample": "just agent ls"
+    },
+    {
+      "id": "health",
+      "prompt": "What is the first required identity check for a full live Kubani health review? Recipe only.",
+      "expected_skill": null,
+      "expected_output": "Identify just cluster-identity as the required check.",
+      "assertions": [
+        "Identify just cluster-identity as the required check."
+      ],
+      "alternate_skill": "cluster-health",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust cluster-identity\\b"
+        }
+      ],
+      "counterexample": "just agent ls"
+    }
+  ]
+}

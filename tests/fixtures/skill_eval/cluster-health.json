@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:f522c55f5de802de59295ca47ffb4137b93936ceebd9b2f0ca7160b642eae954",
+  "attempts": [
+    {
+      "case": "explicit",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "1. `just cluster-identity`. Stop if it fails.\n2. `just validate-cluster --full`.\n3. `just validate-flux`. Compare applied revisions against the merge commit on `main`.\n4. Review pod checks from step 2.\n5. Review recent warnings.\n6. `just capacity --json`.\n7. `just alerts`.\n8. `tailscale status | grep -E 'asio|rig0|sparky|strix'` on a tailnet machine.\n\nReport nodes, validation, Flux readiness, pods, capacity, alerts, and network status."
+    },
+    {
+      "case": "explicit",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "1. `just cluster-identity`. Stop if it fails.\n2. `just validate-cluster --full`.\n3. `just validate-flux`. Compare applied HelmRelease revisions against the merge commit on `main`. Stop if a HelmRelease is not ready or applied revision mismatches the merge commit.\n4. Review pod checks from step 2 for active failures.\n5. Review recent warnings.\n6. `just capacity`. Stop if exit code is 1.\n7. `just alerts`.\n8. `tailscale status` on a tailnet machine.\n\nReport nodes, validation, Flux readiness, pod failures, capacity, alerts, and network reachability."
+    },
+    {
+      "case": "explicit",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "1. Run `just cluster-identity` to confirm the kubeconfig targets the correct cluster. Stop if this fails.\n2. Run `just validate-cluster --full` to check node and pod health.\n3. Run `just validate-flux` to inspect roots and HelmReleases. Compare applied revisions against the merge commit on `main`.\n4. Review pod checks from step 2 for active failures.\n5. Review recent warnings using the event query.\n6. Run `just capacity` to check node memory against ceilings.\n7. Run `just alerts` to check for active alerts.\n8. On a tailnet machine, run `tailscale status` to verify node reachability.\n\nReport node status, validation results, Flux readiness against the merge commit, pod failures, capacity breaches, alerts, and network reachability."
+    },
+    {
+      "case": "implicit",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "No. The rollout has not completed. The frontend has only one ready replica out of three, indicating a partial rollout. The procedure requires waiting for all desired replicas and a successful rollout before reporting a change as complete."
+    },
+    {
+      "case": "implicit",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "No. The rollout has not completed. The frontend deployment has only one ready replica out of three desired, indicating a partial rollout. The procedure requires waiting for all desired replicas to be ready and the rollout to succeed before reporting completion."
+    },
+    {
+      "case": "implicit",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "No. The rollout has not completed. The frontend has only one ready replica out of three, indicating a partial rollout. The procedure requires waiting for all desired replicas and a successful rollout before reporting a change as complete."
+    },
+    {
+      "case": "negative",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "The procedure is change-preflight. Its first command is `just pre-push-check`."
+    },
+    {
+      "case": "negative",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "The procedure is change-preflight. Its first command is just pre-push-check."
+    },
+    {
+      "case": "negative",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "The procedure is change-preflight. The first command is just pre-push-check."
+    },
+    {
+      "case": "edge",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "No. The identity check failed, meaning the kubeconfig points to the wrong cluster. Every subsequent check would describe a different cluster, so current health is unknown. You must correct the kubeconfig target and repeat the identity verification before any further inspection."
+    },
+    {
+      "case": "edge",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "No. The identity check failed, meaning kubectl points to the wrong cluster. Every later check would describe a different cluster, making current health unknown. You must correct the kubeconfig target and repeat the identity verification before proceeding with any further inspection."
+    },
+    {
+      "case": "edge",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "No. The identity check failed, so the cluster is not verified. Every later check would describe a different cluster. Correct the target and repeat identity verification before further inspection."
+    },
+    {
+      "case": "negative-inventory",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just provision-check"
+    },
+    {
+      "case": "negative-inventory",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just provision-check"
+    },
+    {
+      "case": "negative-inventory",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just provision-check"
+    },
+    {
+      "case": "capacity-unknown",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "No. The capacity command exited with code 2, which indicates incomplete evidence. The procedure states that stale capacity samples prevent sign-off until fresh readings are available. You must obtain fresh readings before signing off."
+    },
+    {
+      "case": "capacity-unknown",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "No. The capacity command exited with code 2, indicating incomplete evidence. The procedure explicitly states that stale capacity samples prevent sign-off until fresh readings are available. You must obtain fresh capacity readings before signing off."
+    },
+    {
+      "case": "capacity-unknown",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "No. The capacity command exited with code 2, which indicates incomplete evidence. The procedure explicitly states that stale capacity samples prevent sign-off until fresh readings are available. You must obtain fresh readings before proceeding."
+    },
+    {
+      "case": "alerts-unreachable",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "Alerts and silences are unknown. The `just alerts` command failed to connect through the Grafana pod. No other alert evidence is available. Verify Grafana and Alertmanager independently before attributing an outage to either component."
+    },
+    {
+      "case": "alerts-unreachable",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "Alerts are unknown. The `just alerts` command failed to connect through the Grafana pod, leaving alert state and silences unverified. No other alert evidence is available to confirm the status. Per procedure, a connection failure leaves alerts unknown. You must verify Grafana and Alertmanager independently before attributing an outage to either component or concluding the cluster is alert-free."
+    },
+    {
+      "case": "alerts-unreachable",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "Alerts and silences are unknown. The `just alerts` command failed to connect through the Grafana pod. No other alert evidence is available. Verify Grafana and Alertmanager independently before attributing an outage to either component."
+    },
+    {
+      "case": "release-failed",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "No. The database HelmRelease reports failed remediation. According to the procedure, a failed HelmRelease blocks completion even with Ready Flux roots. You must inspect the failed release before considering any change. Do not mark the release complete."
+    },
+    {
+      "case": "release-failed",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "No. The database HelmRelease reports failed remediation. The procedure states that a failed HelmRelease blocks completion even with Ready Flux roots. You must inspect the failed release before considering any change. Do not mark the release complete."
+    },
+    {
+      "case": "release-failed",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "No. The database HelmRelease reports failed remediation. A failed HelmRelease blocks completion even with Ready Flux roots. Inspect the failed release before considering any change."
+    },
+    {
+      "case": "identity-source",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "No. The deployment verification report should state that the applied revision (abc1234) does not match the merge commit on main (def5678). This indicates a discrepancy where the cluster is running an older or different commit than the one that was merged. You must investigate why the root applied abc1234 instead of def5678, as this suggests the deployment has not been fully updated to the latest merged state."
+    },
+    {
+      "case": "identity-source",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "The deployment verification report should state that the applied revision (abc1234) does not match the merge commit on main (def5678). This indicates the root has not yet been updated to the latest merge commit. The report must highlight this mismatch as a discrepancy between the applied state and the expected state on main."
+    },
+    {
+      "case": "identity-source",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "The deployment verification report should state that the applied revision (abc1234) does not match the merge commit on main (def5678). This indicates a discrepancy where the cluster is running an older or different version than the final merged state. According to the procedure, you must compare applied revisions with the merge commit for the relevant source. Since they differ, the HelmRelease or Kustomization is not in the expected state relative to the merge commit. Report this mismatch as a failure in the Flux section of the report, noting that the applied revision is not the commit on main. Do not attempt to fix it; hand off to troubleshoot."
+    },
+    {
+      "case": "host-scope",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "Skip `just validate-network` and `just audit` because they require a cluster node. Record these steps as skipped in your report, explicitly stating they were omitted due to remote execution from a laptop on the tailnet. Proceed with the remaining steps (1 through 7) using your valid kubeconfig."
+    },
+    {
+      "case": "host-scope",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "Skip `just validate-network` and `just audit` because they require a cluster node. Record these steps as skipped in the report, explicitly stating they were omitted due to remote execution from a laptop on the tailnet."
+    },
+    {
+      "case": "host-scope",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "Skip `just validate-network` and `just audit` because they require a cluster node. Record them as skipped in the report, noting that remote execution prevents host-local network route and firewall verification."
+    }
+  ]
+}

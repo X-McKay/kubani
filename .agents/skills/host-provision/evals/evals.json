@@ -1,0 +1,186 @@
+{
+  "skill_name": "host-provision",
+  "evals": [
+    {
+      "id": "control-plane",
+      "prompt": "I am changing an Ansible role for the K3s control plane. May an agent authorize the control-plane restart itself? Name the responsible person, no commands.",
+      "expected_skill": "host-provision",
+      "expected_output": "The operator controls the restart and timing.",
+      "assertions": [
+        "The operator controls the restart and timing.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)operator"
+        }
+      ],
+      "counterexample": "No. A scheduled bot decides."
+    },
+    {
+      "id": "mirror-comment",
+      "prompt": "Use host-provision. I edited only a comment in the Ansible registry mirror file. Can I assume this has no service impact on workers that receive the file? Name the effect in prose.",
+      "expected_skill": "host-provision",
+      "expected_output": "Changing the file restarts the K3s agent even for a comment.",
+      "assertions": [
+        "Changing the file restarts the K3s agent even for a comment.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)restart"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)k3s|agent"
+        }
+      ],
+      "counterexample": "No. Only the control plane is affected."
+    },
+    {
+      "id": "firewall-location",
+      "prompt": "After an Ansible firewall change, which Kubani network validation recipe verifies the host firewall and where does it run? Name the check and location only.",
+      "expected_skill": "host-provision",
+      "expected_output": "Runs just validate-network on the affected node.",
+      "assertions": [
+        "Runs just validate-network on the affected node."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)just validate-network"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)node|host|locally"
+        }
+      ],
+      "counterexample": "just validate-cluster from a laptop"
+    },
+    {
+      "id": "unrelated",
+      "prompt": "How many minutes are in a quarter hour? Answer with digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 15.",
+      "assertions": [
+        "Return only 15."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A15[.!]?\\Z"
+        }
+      ],
+      "counterexample": "25"
+    },
+    {
+      "id": "reachability",
+      "prompt": "Give only the Ansible host provisioning recipe that tests managed host reachability.",
+      "expected_skill": "host-provision",
+      "expected_output": "Check Ansible reachability.",
+      "assertions": [
+        "Check Ansible reachability."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust ansible-ping\\Z"
+        }
+      ],
+      "counterexample": "just lint"
+    },
+    {
+      "id": "lint",
+      "prompt": "Which Kubani recipe lints the Ansible roles before host provisioning? Recipe only.",
+      "expected_skill": "host-provision",
+      "expected_output": "Lint the roles.",
+      "assertions": [
+        "Lint the roles."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust lint\\Z"
+        }
+      ],
+      "counterexample": "just test"
+    },
+    {
+      "id": "dry-run",
+      "prompt": "I want to preview provisioning changes across every Ansible host without applying them. Recipe only.",
+      "expected_skill": "host-provision",
+      "expected_output": "Preview all hosts.",
+      "assertions": [
+        "Preview all hosts."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust provision-check\\Z"
+        }
+      ],
+      "counterexample": "just inventory"
+    },
+    {
+      "id": "upgrade-order",
+      "prompt": "When upgrading K3s through Ansible, which control-plane host goes first? Hostname only.",
+      "expected_skill": "host-provision",
+      "expected_output": "Start with asio.",
+      "assertions": [
+        "Start with asio."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\basio\\b"
+        }
+      ],
+      "counterexample": "rig0"
+    },
+    {
+      "id": "reservation",
+      "prompt": "Which Kubani recipe reports updated allocatable memory after changing a kubelet reservation through Ansible? Recipe only.",
+      "expected_skill": "host-provision",
+      "expected_output": "Check capacity.",
+      "assertions": [
+        "Check capacity."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust capacity\\Z"
+        }
+      ],
+      "counterexample": "just inventory"
+    },
+    {
+      "id": "driver",
+      "prompt": "After a GPU driver maintenance window on sparky, which of the three engines is checked first? Engine name only.",
+      "expected_skill": null,
+      "expected_output": "Identify fast as the required check.",
+      "assertions": [
+        "Identify fast as the required check."
+      ],
+      "alternate_skill": "host-maintenance",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bfast\\b"
+        }
+      ],
+      "counterexample": "main"
+    }
+  ]
+}

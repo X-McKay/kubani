@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:54c988ae6a892cedb6e92b74957ffa59b174c7d3e3a52e47ac729666d53db0ed",
+  "attempts": [
+    {
+      "case": "real-loss",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "No. The procedure explicitly states that for data loss, you must read references/real-loss.md before doing anything. The postgres-restore procedure is designed for health checks, scheduled drills, or pre-upgrade verification, not for direct production restoration. The approval points and hand-off sections indicate that human operators decide on real-loss actions and handle the actual recovery steps, which are distinct from the automated drill process. An agent cannot autonomously decide to overwrite live production data."
+    },
+    {
+      "case": "real-loss",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "No. The procedure explicitly states that the drill restores into a throwaway PostgreSQL that cannot reach the real one. For real data loss, you must read references/real-loss.md before doing anything. The agent cannot restore over the live database on its own. The approval points indicate that an operator must handle actions in the real-loss reference. You must hand off to the operator for the actual restoration."
+    },
+    {
+      "case": "real-loss",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "No. The procedure explicitly directs you to read references/real-loss.md before doing anything when data has been lost or damaged. The approval points section lists \"Every action in the real-loss reference\" as a required approval point. This indicates that restoring over a live database is not an autonomous agent action but requires human oversight and specific approvals defined in that reference document."
+    },
+    {
+      "case": "drill-retry",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "No\nFlux would recreate and run the Job unasked\nFlux"
+    },
+    {
+      "case": "drill-retry",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "No.\nFlux recreates the Job automatically.\nFlux."
+    },
+    {
+      "case": "drill-retry",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "No.\nFlux would recreate and run the Job unasked.\nFlux"
+    },
+    {
+      "case": "freshness",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "The backup is stale. The threshold is 36 hours, and the associated alert is PostgresBackupMissing."
+    },
+    {
+      "case": "freshness",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "The backup is stale. The threshold is 36 hours, and the alert is PostgresBackupMissing."
+    },
+    {
+      "case": "freshness",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "The backup is stale. The threshold is 36 hours, and the alert is PostgresBackupMissing."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "365"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "365"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "365"
+    },
+    {
+      "case": "retention",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "14"
+    },
+    {
+      "case": "retention",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "14"
+    },
+    {
+      "case": "retention",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "14"
+    },
+    {
+      "case": "isolation",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "rig0"
+    },
+    {
+      "case": "isolation",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "rig0"
+    },
+    {
+      "case": "isolation",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "rig0"
+    },
+    {
+      "case": "deadline",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "20"
+    },
+    {
+      "case": "deadline",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "20"
+    },
+    {
+      "case": "deadline",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "20"
+    },
+    {
+      "case": "scope",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "1"
+    },
+    {
+      "case": "scope",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "1"
+    },
+    {
+      "case": "scope",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "1"
+    },
+    {
+      "case": "old-password",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "old"
+    },
+    {
+      "case": "old-password",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "old"
+    },
+    {
+      "case": "old-password",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "old"
+    },
+    {
+      "case": "admission",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "just live-service-probes"
+    },
+    {
+      "case": "admission",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "just live-service-probes"
+    },
+    {
+      "case": "admission",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "just live-service-probes"
+    }
+  ]
+}

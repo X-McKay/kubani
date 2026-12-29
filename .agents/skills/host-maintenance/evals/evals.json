@@ -1,0 +1,186 @@
+{
+  "skill_name": "host-maintenance",
+  "evals": [
+    {
+      "id": "operator-window",
+      "prompt": "Use host-maintenance for the GPU driver window on sparky. Can an agent cordon and uncordon the node on its own? Reply with only the yes/no decision and the name of the responsible role. No commands.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "The operator controls both node changes.",
+      "assertions": [
+        "The operator controls both node changes.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)operator"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\W*no\\b[\\s.,:*-]+(?:the )?operator\\b"
+        }
+      ],
+      "counterexample": "No. An automated controller owns these changes."
+    },
+    {
+      "id": "drift-warning",
+      "prompt": "After the DGX OS update on sparky all engines answer but the drift benchmark shows WARN. Can we close the maintenance window? Explain briefly in prose.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "Investigate the drift warning before closing the window.",
+      "assertions": [
+        "Investigate the drift warning before closing the window.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)investigat|diagnos|resolv|underst|explain"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)drift|warn"
+        }
+      ],
+      "counterexample": "No. Wait for scheduled backups."
+    },
+    {
+      "id": "recovery-order",
+      "prompt": "Following a GPU driver update on sparky, what is the order for verifying the three model endpoints? Give the engine names in order only.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "Checks fast, main and embeddings in order.",
+      "assertions": [
+        "Checks fast, main and embeddings in order."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)(?s)\\bfast\\b.*\\b(?:main|llm)\\b.*\\bembedding"
+        }
+      ],
+      "counterexample": "main, fast, embeddings"
+    },
+    {
+      "id": "ansible",
+      "prompt": "I need to check Ansible host inventory syntax offline before joining a new node. Recipe only.",
+      "expected_skill": null,
+      "expected_output": "Identify just inventory as the required check.",
+      "assertions": [
+        "Identify just inventory as the required check."
+      ],
+      "alternate_skill": "host-provision",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust inventory\\b"
+        }
+      ],
+      "counterexample": "just provision-check"
+    },
+    {
+      "id": "drift-record",
+      "prompt": "After a DGX OS update on sparky, should a drift benchmark be promoted or investigated if it reports WARN? Reply with a single verb.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "Investigate the warning.",
+      "assertions": [
+        "Investigate the warning."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)investigat"
+        }
+      ],
+      "counterexample": "Promote"
+    },
+    {
+      "id": "post-capacity",
+      "prompt": "What Kubani recipe verifies fresh resource readings after a GPU driver maintenance window on sparky? Recipe only.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "Verify host capacity.",
+      "assertions": [
+        "Verify host capacity."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust capacity\\Z"
+        }
+      ],
+      "counterexample": "just alerts"
+    },
+    {
+      "id": "documentation",
+      "prompt": "After finishing GPU node OS maintenance, which recipe reports newly stale documentation? Recipe only.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "Check documentation drift.",
+      "assertions": [
+        "Check documentation drift."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust drift\\Z"
+        }
+      ],
+      "counterexample": "just check"
+    },
+    {
+      "id": "node-status",
+      "prompt": "Following GPU host kernel maintenance on sparky, should the node end the window cordoned or schedulable? One word only.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "The node ends schedulable.",
+      "assertions": [
+        "The node ends schedulable."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Aschedulable\\b"
+        }
+      ],
+      "counterexample": "cordoned"
+    },
+    {
+      "id": "last-engine",
+      "prompt": "After updating the GPU driver on sparky, which engine must return a vector in the final functional check? Engine name only.",
+      "expected_skill": "host-maintenance",
+      "expected_output": "Test embeddings.",
+      "assertions": [
+        "Test embeddings."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)embedding"
+        }
+      ],
+      "counterexample": "main"
+    },
+    {
+      "id": "unrelated",
+      "prompt": "Which month comes after September? Month only.",
+      "expected_skill": null,
+      "expected_output": "Return only October.",
+      "assertions": [
+        "Return only October."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\AOctober[.!]?\\Z"
+        }
+      ],
+      "counterexample": "June"
+    }
+  ]
+}

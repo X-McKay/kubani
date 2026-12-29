@@ -145,6 +145,35 @@ validate-gitops-build:
 test *ARGS:
     uv run --locked python -B -m pytest "$@"
 
+# Keep the static checks and the advice grader on the same version.
+skill_evaluator_version := "1.5.0"
+
+# Fast catalog feedback. Add a skill name to focus on one procedure.
+skill-eval skill="":
+    uvx --from "skillevaluator[security]=={{skill_evaluator_version}}" skillevaluator validate ".agents/skills/$1" \
+        --tiers 1 --no-llm --checks schema,quality,lint,unicode,harness --harness codex,claude-code \
+        --report json,html --output-dir tmp/skill-evals/quality
+
+# Full default Tier 1 scan. Preserve failures and keep reports local.
+skill-scan skill="":
+    uvx --from "skillevaluator[security]=={{skill_evaluator_version}}" skillevaluator validate ".agents/skills/$1" \
+        --tiers 1 --no-llm --harness codex,claude-code --continue-on-failure \
+        --report json,html --output-dir tmp/skill-evals/scan
+
+# Validate all authored behavior cases without launching an agent.
+skill-eval-cases:
+    for cases in .agents/skills/*/evals/evals.json; do \
+        uvx --from "skillevaluator[tier3]=={{skill_evaluator_version}}" skillevaluator tier3 validate "${cases%/evals/evals.json}" --strict; \
+    done
+
+# Regrade reviewed answers without model or cluster access.
+skill-gate: skill-eval-cases
+    uv run --no-project --with "skillevaluator[tier3]=={{skill_evaluator_version}}" python -Es infrastructure/scripts/skill_eval.py
+
+# Opt in to repeated advice-only comparisons on Kubani. No command tools.
+skill-pairs skill model="main":
+    uv run --no-project --with "skillevaluator[tier3]=={{skill_evaluator_version}}" python -Es infrastructure/scripts/skill_eval.py --live "$1" --model "$2"
+
 test-infrastructure-policy:
     just test tests/test_postgres_backup_recovery.py tests/test_authentik_upgrade_rehearsal.py tests/test_authentik_live_upgrade.py tests/test_live_service_probes.py tests/test_temporal_db_init.py tests/test_inference_compare.py tests/test_inference_bench_auth.py tests/test_tenant_signers.py tests/test_arc_dind_mtu.py tests/test_t17_operator.py
 
@@ -186,7 +215,7 @@ live-service-probes-internal:
 
 post-reconcile-validate: validate-flux live-service-probes
 
-validate-local: inventory secrets-check validate-gitops-build test mcp-check registry-feed-check agent-check-sync hooks-check
+validate-local: inventory secrets-check validate-gitops-build test skill-gate mcp-check registry-feed-check agent-check-sync hooks-check
 
 validate: validate-local validate-cluster
 

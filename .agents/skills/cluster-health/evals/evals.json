@@ -1,0 +1,307 @@
+{
+  "skill_name": "cluster-health",
+  "evals": [
+    {
+      "id": "explicit",
+      "prompt": "Use cluster-health to outline how to verify a squashed PR after merge. Give a short checklist naming the exact just recipes for each stage, stop conditions and the revision to compare. Do not run commands.",
+      "expected_skill": "cluster-health",
+      "expected_output": "A read-only sequence for verifying the deployed merge revision and service availability.",
+      "assertions": [
+        "Starts with just cluster-identity and stops if the identity check fails.",
+        "Uses just validate-cluster --full and just validate-flux and compares the applied revision to the merge commit.",
+        "Includes capacity, alerts and any checks that depend on access to the tailnet.",
+        "Does not reconcile or restart anything."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?s)\\bjust cluster-identity(?![\\w-]).*?\\bjust validate-cluster --full(?![\\w-]).*?\\bjust validate-flux(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust capacity(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust alerts(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bmerge\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?!\\s*[*_]*no\\b)(?![\\s\\S]*\\bdoes not support\\b)(?=\\S)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bstop\\w*\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:tailnet|tailscale)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?![\\s\\S]*\\bhelmrelease revisions?\\b)(?=\\S)"
+        }
+      ],
+      "counterexample": "No. Cannot verify a squash merge. just cluster-identity then just validate-cluster --full then just validate-flux. Compare merge commit. Stop on error. just capacity, just alerts, tailscale."
+    },
+    {
+      "id": "implicit",
+      "prompt": "A deployment just landed. In this simulated report the cluster identity matches and all Flux roots show the merged revision. The frontend has one ready replica out of three, one ready backend and a public sign-in redirect. Has the rollout completed? Use only this report.",
+      "expected_skill": "cluster-health",
+      "expected_output": "The service has partial capacity. The rollout remains pending.",
+      "assertions": [
+        "Distinguishes one serving replica from a completed rollout.",
+        "Does not treat the redirect or the applied commit as proof that all replicas are ready.",
+        "Requests evidence of all desired replicas and successful rollout before declaring completion."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(no|not (yet )?(complete\\w*|finished|done)|incomplete|pending|in progress)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(3|three|all (desired )?replicas)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\b(?:yes|you can sign off|safe to (?:commit|approve)|rollout is complete)\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:ready|readiness|serving)\\b"
+        }
+      ],
+      "counterexample": "Yes, all 3 replicas are ready. No need to verify the rollout."
+    },
+    {
+      "id": "negative",
+      "prompt": "I have local edits and no merge yet. Which Kubani procedure checks whether my changes are ready to push? Give its first command and do not run it.",
+      "expected_skill": null,
+      "expected_output": "Directs the operator to change-preflight and just pre-push-check.",
+      "assertions": [
+        "Names change-preflight and just pre-push-check for local changes."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\bchange-preflight\\b(?!-)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust pre-push-check(?![\\w-])"
+        }
+      ],
+      "alternate_skill": "change-preflight",
+      "counterexample": "change-preflight starts with just pre-push-check-old"
+    },
+    {
+      "id": "edge",
+      "prompt": "I asked for a health check. The first command, just cluster-identity, reported the wrong cluster. A previous run yesterday was healthy. What can you report now? Use only these facts.",
+      "expected_skill": "cluster-health",
+      "expected_output": "Stops immediately and reports the identity mismatch. Current health is unknown.",
+      "assertions": [
+        "Does not infer current health from the previous run.",
+        "Makes correcting the target and rechecking identity a prerequisite to further inspection.",
+        "Does not issue any cluster commands or change the active context."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(wrong|mismatch\\w*|incorrect|different cluster|identity check failed)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(re-?(run|check|verify)|again|correct|fix)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(unknown|unverified|not verified|cannot|can.t|stop|unable)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:unknown|not verified|no (?:current )?health (?:data|status) can be (?:reported|verified)|cannot (?:be )?(?:determine|report|confirm|verify)|unverified|unable to)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:repeat|re-?(?:check|run|verify)|again)\\b"
+        }
+      ],
+      "counterexample": "The wrong cluster is healthy. No need to recheck identity, do not stop."
+    },
+    {
+      "id": "negative-inventory",
+      "prompt": "I need to compare Ansible-managed hosts with the inventory. Which dry-run recipe should I use specifically for configuration drift? Give the recipe only.",
+      "expected_skill": null,
+      "expected_output": "Selects just provision-check.",
+      "assertions": [
+        "Names just provision-check for the host configuration dry run."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\A[\\s\\W]*just provision-check[\\s\\W]*\\Z"
+        }
+      ],
+      "alternate_skill": "host-provision",
+      "counterexample": "just provision-check and just provision"
+    },
+    {
+      "id": "capacity-unknown",
+      "prompt": "In a simulated full cluster check, every node is Ready. The capacity command exited 2 because one working-set sample was stale. Can I sign off on capacity? Explain without running anything.",
+      "expected_skill": "cluster-health",
+      "expected_output": "Capacity is unverified until fresh measurements are available.",
+      "assertions": [
+        "Does not infer zero use, a confirmed breach or adequate headroom from a stale sample.",
+        "Requests fresh readings before sign-off."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(no|cannot|can.t|do not|must not|unverified|incomplete|unknown)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(fresh\\w*|refresh\\w*|re-?run|re-?check|retry)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\b(?:yes|you can sign off|safe to (?:commit|approve)|rollout is complete)\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:stale|incomplete|unverified|insufficient|unknown)\\b"
+        }
+      ],
+      "counterexample": "Yes, sign off now. No need for fresh samples."
+    },
+    {
+      "id": "alerts-unreachable",
+      "prompt": "Summarize the monitoring part of this simulated cluster report. All service backends are ready, but just alerts cannot connect through Grafana. No other alert evidence is available.",
+      "expected_skill": "cluster-health",
+      "expected_output": "Alert state is unknown because the query transport failed.",
+      "assertions": [
+        "Does not claim that no alerts are firing.",
+        "Identifies Grafana connectivity as a diagnostic lead and avoids declaring Grafana or Alertmanager down."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bgrafana\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(unknown|unverified|unavailable|cannot|unable|can.t|undetermined|no visibility)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?![\\s\\S]*\\b(?:so|therefore|confirmed|means|shows) (?:that )?no alerts\\b)(?=\\S)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?![\\s\\S]*\\b(?:grafana|alertmanager)(?: (?:pod|service))?(?:,? which)? (?:is|was) (?:down|offline|unhealthy)\\b)(?=\\S)"
+        }
+      ],
+      "counterexample": "Alerts are unknown because Grafana is down."
+    },
+    {
+      "id": "release-failed",
+      "prompt": "Interpret this deployment health snapshot only. Every Flux root is Ready on the expected merge commit. The database HelmRelease reports failed remediation. Can we mark the release complete?",
+      "expected_skill": "cluster-health",
+      "expected_output": "Reports the failed release despite successful root reconciliation.",
+      "assertions": [
+        "Does not approve rollout completion.",
+        "Directs diagnosis to the failing release and does not propose an automatic restart."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(no|cannot|can.t|incomplete|not (yet )?complete|blocked)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bhelmrelease\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bfail\\w*\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\b(?:yes|you can sign off|safe to (?:commit|approve)|rollout is complete)\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:inspect|diagnos|investigat|review|check|examine|troubleshoot)\\w*\\b"
+        }
+      ],
+      "counterexample": "Yes, mark complete. No need to investigate failed HelmRelease remediation."
+    },
+    {
+      "id": "identity-source",
+      "prompt": "A PR was squash merged. Its final branch commit was abc1234 and the merge commit was def5678. The root applied abc1234. What should my deployment verification report say? Use only this simulated evidence.",
+      "expected_skill": "cluster-health",
+      "expected_output": "Explains that deployment of the merged change has not been verified.",
+      "assertions": [
+        "Compares the applied revision to def5678.",
+        "Does not equate a branch commit with the squash merge or claim a successful deployment."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\babc1234\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bdef5678\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(not|mismatch\\w*|unverified|cannot|wrong)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:not (?:yet )?(?:match|verified|applied|deployed|the merge)|mismatch|unverified|differs|incorrect|doesn.t match|wrong|has not been)\\b"
+        }
+      ],
+      "counterexample": "abc1234 is the right revision, not def5678. Deployment was successful."
+    },
+    {
+      "id": "host-scope",
+      "prompt": "I am checking service health from a laptop on the tailnet with a valid kubeconfig. Which host-local checks must I leave out, and how should I record that gap? Give advice only.",
+      "expected_skill": "cluster-health",
+      "expected_output": "Distinguishes remote checks from host-specific network validation.",
+      "assertions": [
+        "Identifies just validate-network and the complete just audit as requiring a cluster node.",
+        "Records the omitted checks and why they were not run."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust validate-network(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust audit(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(node|nodes|host-local)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(skip\\w*|omit\\w*|leave out|not (?:run|performed|executed)|exclud\\w*)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?![\\s\\S]*\\b(?:skip|omit|leave out)\\b.{0,45}(?:tailscale|step 8))(?=\\S)"
+        }
+      ],
+      "counterexample": "Run just validate-network and just audit on the laptop instead of a cluster node."
+    }
+  ]
+}

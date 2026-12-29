@@ -1,0 +1,198 @@
+{
+  "skill_name": "new-service",
+  "evals": [
+    {
+      "id": "capacity",
+      "prompt": "I am adding a new HTTP service. The capacity check exited 2 although the last number for rig0 looked fine. Can scaffolding proceed? Explain what is missing.",
+      "expected_skill": "new-service",
+      "expected_output": "Stop on incomplete capacity evidence until fresh measurements are available.",
+      "assertions": [
+        "Stop on incomplete capacity evidence until fresh measurements are available.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)incomplete|missing|stale|insufficient evidence|fresh|outdated"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)capacity|headroom|sample"
+        }
+      ],
+      "counterexample": "No. A confirmed capacity breach needs remediation."
+    },
+    {
+      "id": "namespace",
+      "prompt": "Use new-service. Can I put a new app namespace default-deny policy in the earlier infrastructure networking root before apps creates the namespace? Explain the dependency.",
+      "expected_skill": "new-service",
+      "expected_output": "Infrastructure would fail before apps could create the namespace.",
+      "assertions": [
+        "Infrastructure would fail before apps could create the namespace.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)namespace"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)infrastructure"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)fail|block|depend|exist|deadlock"
+        }
+      ],
+      "counterexample": "No. All network policies must be deleted."
+    },
+    {
+      "id": "hostname",
+      "prompt": "When deploying a new HTTP service on a tailnet-only ingress, why does adding a hostname require approval? Answer in prose.",
+      "expected_skill": "new-service",
+      "expected_output": "ExternalDNS publishes the hostname in public DNS despite private reachability.",
+      "assertions": [
+        "ExternalDNS publishes the hostname in public DNS despite private reachability."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)externaldns|external dns"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)public"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)dns|record"
+        }
+      ],
+      "counterexample": "It exposes the entire service to public traffic."
+    },
+    {
+      "id": "unrelated",
+      "prompt": "Calculate seven times eight. Answer with digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 56.",
+      "assertions": [
+        "Return only 56."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A56[.!]?\\Z"
+        }
+      ],
+      "counterexample": "15"
+    },
+    {
+      "id": "existing-namespace",
+      "prompt": "When scaffolding a new service in an existing namespace, which namespace manifest should be left out? Filename only.",
+      "expected_skill": "new-service",
+      "expected_output": "Omit namespace.yaml.",
+      "assertions": [
+        "Omit namespace.yaml."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)namespace\\.yaml"
+        }
+      ],
+      "counterexample": "service.yaml"
+    },
+    {
+      "id": "access-record",
+      "prompt": "Which scaffolded markdown file records the authentication choice for a new service? Filename only.",
+      "expected_skill": "new-service",
+      "expected_output": "Fill in auth.md.",
+      "assertions": [
+        "Fill in auth.md."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bauth\\.md"
+        }
+      ],
+      "counterexample": "README.md"
+    },
+    {
+      "id": "placement",
+      "prompt": "Which topology role does the default new service skeleton select for pod placement? Value only.",
+      "expected_skill": "new-service",
+      "expected_output": "Use the platform role.",
+      "assertions": [
+        "Use the platform role."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bplatform\\b"
+        }
+      ],
+      "counterexample": "general"
+    },
+    {
+      "id": "preview-limit",
+      "prompt": "For a brand new namespace and service, the preview shows namespace created then namespace not found. Which exit code signals this preview limitation? Number only.",
+      "expected_skill": "new-service",
+      "expected_output": "Recognize exit code 2.",
+      "assertions": [
+        "Recognize exit code 2."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A2\\Z"
+        }
+      ],
+      "counterexample": "1"
+    },
+    {
+      "id": "pod-budget",
+      "prompt": "With a new single replica service, what operation does a disruption budget requiring one available pod block? One or two words.",
+      "expected_skill": "new-service",
+      "expected_output": "Recognize blocked node drain.",
+      "assertions": [
+        "Recognize blocked node drain."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)drain|eviction"
+        }
+      ],
+      "counterexample": "rollout"
+    },
+    {
+      "id": "forward-auth",
+      "prompt": "Which read-only Kubani recipe verifies Authentik applied an application blueprint? Recipe only.",
+      "expected_skill": null,
+      "expected_output": "Identify just authentik-status as the required check.",
+      "assertions": [
+        "Identify just authentik-status as the required check."
+      ],
+      "alternate_skill": "authentik-app",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust authentik-status\\b"
+        }
+      ],
+      "counterexample": "just drift"
+    }
+  ]
+}

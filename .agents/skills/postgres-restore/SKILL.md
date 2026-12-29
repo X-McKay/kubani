@@ -1,6 +1,6 @@
 ---
 name: postgres-restore
-description: Use when asked whether the PostgreSQL backups are healthy, when the quarterly restore drill is due, before an upgrade that migrates a database (PostgreSQL itself, Authentik), or when PostgreSQL data has been lost or damaged. Covers the read-only freshness check, staging and reading a restore drill that proves the newest backup restores into an isolated instance, and what is and is not known about restoring over the live database.
+description: Use for PostgreSQL backup health, retention and freshness, verifying encrypted backup copies, passwords required to restore older backups after rotation, quarterly restore drills, or recovery from database loss. Covers the isolated verifier and operator decisions before any live recovery.
 ---
 
 # PostgreSQL restore

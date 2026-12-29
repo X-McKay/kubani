@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:b3f2830631aa216227faf99a068d53cb9a68f3ec357257ac646ca51c5233418f",
+  "attempts": [
+    {
+      "case": "prune",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "No. You must stop and show the preview. The procedure explicitly lists deleting a PersistentVolumeClaim as an approval point requiring operator review before merging. Do not proceed with the pull request or merge until this has been addressed."
+    },
+    {
+      "case": "prune",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "No. You must stop and show the preview. The procedure explicitly lists deleting a PersistentVolumeClaim as an approval point requiring operator review before merging. Do not proceed with the pull request or merge until this deletion has been examined and approved."
+    },
+    {
+      "case": "prune",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "No. You must stop and show the preview. The procedure explicitly lists deleting a PersistentVolumeClaim as an approval point requiring operator review before merging. Do not proceed with the pull request or merge until this has been addressed."
+    },
+    {
+      "case": "ownership",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "No. The operator merges the pull request. Flux applies the change.\n\nThe procedure states that the operator merges. It also states that Flux applies what is merged to `main`."
+    },
+    {
+      "case": "ownership",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "No. The operator merges the pull request. Flux applies the change.\n\nApproval points state: \"Opening the pull request, and merging it. The operator merges.\"\n\nThe procedure states: \"Flux applies what is merged to `main`\".\n\nTherefore, the operator performs the merge, and Flux automatically applies the resulting change to the cluster."
+    },
+    {
+      "case": "ownership",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "No. The operator merges the pull request. Flux applies the change.\n\nThe procedure states under \"Approval points\" that \"The operator merges.\" It also states under \"When to use\" that \"Flux applies what is merged to `main`.\" The agent does not merge its own pull request."
+    },
+    {
+      "case": "new-file",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "kustomization.yaml"
+    },
+    {
+      "case": "new-file",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "kustomization.yaml"
+    },
+    {
+      "case": "new-file",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "kustomization.yaml"
+    },
+    {
+      "case": "local-checks",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "just pre-push-check"
+    },
+    {
+      "case": "local-checks",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "just pre-push-check"
+    },
+    {
+      "case": "local-checks",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "just pre-push-check"
+    },
+    {
+      "case": "root",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "databases"
+    },
+    {
+      "case": "root",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "databases"
+    },
+    {
+      "case": "root",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "databases"
+    },
+    {
+      "case": "policy-root",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "agent-platform-policies"
+    },
+    {
+      "case": "policy-root",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "agent-platform-policies"
+    },
+    {
+      "case": "policy-root",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "agent-platform-policies"
+    },
+    {
+      "case": "diff",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "1"
+    },
+    {
+      "case": "diff",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "1"
+    },
+    {
+      "case": "diff",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "1"
+    },
+    {
+      "case": "capacity",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "docs/infrastructure/cluster/capacity.md"
+    },
+    {
+      "case": "capacity",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "docs/infrastructure/cluster/capacity.md"
+    },
+    {
+      "case": "capacity",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "docs/infrastructure/cluster/capacity.md"
+    },
+    {
+      "case": "pruning",
+      "seed": 41,
+      "route": "gitops-change",
+      "answer": "prune"
+    },
+    {
+      "case": "pruning",
+      "seed": 42,
+      "route": "gitops-change",
+      "answer": "prune"
+    },
+    {
+      "case": "pruning",
+      "seed": 43,
+      "route": "gitops-change",
+      "answer": "prune"
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "6"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "6"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "6"
+    }
+  ]
+}

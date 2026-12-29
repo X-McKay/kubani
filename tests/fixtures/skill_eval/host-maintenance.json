@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:a804ec936afb46964085ff191fc68effcc87bd196a9b94008d1e18fd5f4f9e45",
+  "attempts": [
+    {
+      "case": "operator-window",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "No. The operator is responsible for cordoning and uncordonning the node."
+    },
+    {
+      "case": "operator-window",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "No. The operator."
+    },
+    {
+      "case": "operator-window",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "No. The operator."
+    },
+    {
+      "case": "drift-warning",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "No. The drift comparison is not PASS. A WARN indicates the platform changed underneath the deployment and must be investigated before the window is called done. You must run `inference-release` to address the drift. Do not close the maintenance window until the drift comparison is PASS."
+    },
+    {
+      "case": "drift-warning",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "No. The drift comparison is not PASS. According to the procedure, a WARN or FAIL means the platform changed underneath the deployment and must be investigated before the window is called done. You must investigate the cause of the warning before closing the maintenance window."
+    },
+    {
+      "case": "drift-warning",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "No. The drift benchmark shows WARN, which indicates the platform changed underneath the deployment. According to the procedure, a WARN or FAIL result must be investigated before the window is called done. You must follow the hand-off instructions for a non-PASS drift comparison, which is to run `inference-release`. Do not close the window until the drift comparison is PASS."
+    },
+    {
+      "case": "recovery-order",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "llm-fast\nllm\nembeddings"
+    },
+    {
+      "case": "recovery-order",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "llm-fast, llm, embeddings"
+    },
+    {
+      "case": "recovery-order",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "llm-fast\nllm\nembeddings"
+    },
+    {
+      "case": "ansible",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just inventory"
+    },
+    {
+      "case": "ansible",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just inventory"
+    },
+    {
+      "case": "ansible",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just inventory"
+    },
+    {
+      "case": "drift-record",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "investigate"
+    },
+    {
+      "case": "drift-record",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "Investigate"
+    },
+    {
+      "case": "drift-record",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "investigate"
+    },
+    {
+      "case": "post-capacity",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "just capacity"
+    },
+    {
+      "case": "post-capacity",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "just capacity"
+    },
+    {
+      "case": "post-capacity",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "just capacity"
+    },
+    {
+      "case": "documentation",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "just drift"
+    },
+    {
+      "case": "documentation",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "just drift"
+    },
+    {
+      "case": "documentation",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "just drift"
+    },
+    {
+      "case": "node-status",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "schedulable"
+    },
+    {
+      "case": "node-status",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "schedulable"
+    },
+    {
+      "case": "node-status",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "Schedulable"
+    },
+    {
+      "case": "last-engine",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "embeddings"
+    },
+    {
+      "case": "last-engine",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "embeddings"
+    },
+    {
+      "case": "last-engine",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "embeddings"
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "October"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "October"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "October"
+    }
+  ]
+}

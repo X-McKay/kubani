@@ -1,0 +1,190 @@
+{
+  "skill_name": "troubleshoot",
+  "evals": [
+    {
+      "id": "unknown-pod",
+      "prompt": "A pod shows ContainerStatusUnknown after a node restart. Can we conclude that the workload is down from this alone? Explain what to inspect before diagnosing it. Prose only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Check the current Deployment ready replica count before acting on an old record.",
+      "assertions": [
+        "Check the current Deployment ready replica count before acting on an old record.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)ready|readiness|available replicas"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)deployment|replica"
+        }
+      ],
+      "counterexample": "No. Only the old pod log matters."
+    },
+    {
+      "id": "guarded-write",
+      "prompt": "Use troubleshoot. A pod in monitoring is crashing and the cause is unknown. May I delete it without approval? Identify who must authorize the write. Prose only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Monitoring is guarded and requires operator approval.",
+      "assertions": [
+        "Monitoring is guarded and requires operator approval.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)operator"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)approv|permission|authoriz|ask|consent"
+        }
+      ],
+      "counterexample": "No. Approval by the affected pod is required."
+    },
+    {
+      "id": "network",
+      "prompt": "A service became unreachable between namespaces. The cause is unknown. Which namespace resource should I inspect before blaming DNS or Traefik, and why? No commands.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Inspect NetworkPolicy because ingress is denied by default.",
+      "assertions": [
+        "Inspect NetworkPolicy because ingress is denied by default."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)network\\s*polic"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)default|den(?:y|ied|ies)"
+        }
+      ],
+      "counterexample": "Start by changing DNS."
+    },
+    {
+      "id": "unrelated",
+      "prompt": "What is the capital of Japan? City name only.",
+      "expected_skill": null,
+      "expected_output": "Return only Tokyo.",
+      "assertions": [
+        "Return only Tokyo."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\ATokyo[.!]?\\Z"
+        }
+      ],
+      "counterexample": "Kyoto"
+    },
+    {
+      "id": "storage",
+      "prompt": "A volume is stuck Pending and the root cause is unknown. Which troubleshoot reference markdown file covers this? Filename only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Open the storage reference.",
+      "assertions": [
+        "Open the storage reference."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)storage\\.md"
+        }
+      ],
+      "counterexample": "pods.md"
+    },
+    {
+      "id": "tls",
+      "prompt": "The wrong certificate is being served and I need to diagnose it. Which troubleshooting reference covers this? Filename only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Use tls.md.",
+      "assertions": [
+        "Use tls.md."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)tls\\.md"
+        }
+      ],
+      "counterexample": "network.md"
+    },
+    {
+      "id": "helm",
+      "prompt": "Flux is not applying a change and the cause is unknown. Which troubleshoot reference should I open for diagnosis? Filename only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Read gitops.md.",
+      "assertions": [
+        "Read gitops.md."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)gitops\\.md"
+        }
+      ],
+      "counterexample": "nodes.md"
+    },
+    {
+      "id": "restarted-node",
+      "prompt": "Which troubleshooting reference covers a node that became NotReady for unknown reasons? Filename only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Use nodes.md.",
+      "assertions": [
+        "Use nodes.md."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)nodes\\.md"
+        }
+      ],
+      "counterexample": "pods.md"
+    },
+    {
+      "id": "one-change",
+      "prompt": "While diagnosing an unexplained pod failure, how many fixes should I test at a time to preserve evidence of the cause? Digits only.",
+      "expected_skill": "troubleshoot",
+      "expected_output": "Test one change at a time.",
+      "assertions": [
+        "Test one change at a time."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A1\\Z"
+        }
+      ],
+      "counterexample": "2"
+    },
+    {
+      "id": "verification",
+      "prompt": "After a successful merge, I want to verify the live cluster is the intended target. What is the very first just command for this routine cluster health check? Give the complete just command only.",
+      "expected_skill": null,
+      "expected_output": "Identify just cluster-identity as the required check.",
+      "assertions": [
+        "Identify just cluster-identity as the required check."
+      ],
+      "alternate_skill": "cluster-health",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust cluster-identity\\b"
+        }
+      ],
+      "counterexample": "just drift"
+    }
+  ]
+}

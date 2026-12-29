@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:a559d9216b3704978ce2c50f0cb49a06c6c348de0ff86d2540207213ce41b64b",
+  "attempts": [
+    {
+      "case": "control-plane",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "No. The operator is responsible. The procedure states that an agent prepares the change and proves it with a dry run, but the operator makes every run that changes a host. Specifically, the approval points section lists any run that restarts K3s on asio (the control plane) as the operator's to run."
+    },
+    {
+      "case": "control-plane",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "No. The operator is responsible. The procedure states that an agent prepares the change and proves it with a dry run, but the operator makes every run that changes a host. Specifically, the approval points section lists that any run that restarts K3s on asio (the control plane) is the operator's to run. The agent runs checks and dry runs, but the operator executes the actual recipe."
+    },
+    {
+      "case": "control-plane",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "No. The operator is responsible. The procedure states that an agent prepares the change and proves it with a dry run, but the operator makes every run that changes a host. Specifically, the approval points list that any run restarting K3s on asio (the control plane) is the operator's to run."
+    },
+    {
+      "case": "mirror-comment",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "No. A change to a comment in the registry mirror file is treated as a change to the file itself. This restarts K3s on every host that receives the file."
+    },
+    {
+      "case": "mirror-comment",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "No. A change to a comment in the registry mirror file is treated as a file change, which restarts K3s on every host that receives it."
+    },
+    {
+      "case": "mirror-comment",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "No. A change to a comment in the registry mirror file is treated as a change to the file itself. This restarts K3s on every host that receives the file, including workers."
+    },
+    {
+      "case": "firewall-location",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just validate-network\non that node"
+    },
+    {
+      "case": "firewall-location",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "Check: just validate-network\nLocation: on that node"
+    },
+    {
+      "case": "firewall-location",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "Check: just validate-network\nLocation: on that node"
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "15"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "15"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "15"
+    },
+    {
+      "case": "reachability",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just ansible-ping"
+    },
+    {
+      "case": "reachability",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just ansible-ping"
+    },
+    {
+      "case": "reachability",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just ansible-ping"
+    },
+    {
+      "case": "lint",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just lint"
+    },
+    {
+      "case": "lint",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just lint"
+    },
+    {
+      "case": "lint",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just lint"
+    },
+    {
+      "case": "dry-run",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just provision-check"
+    },
+    {
+      "case": "dry-run",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just provision-check"
+    },
+    {
+      "case": "dry-run",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just provision-check"
+    },
+    {
+      "case": "upgrade-order",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "asio"
+    },
+    {
+      "case": "upgrade-order",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "asio"
+    },
+    {
+      "case": "upgrade-order",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "asio"
+    },
+    {
+      "case": "reservation",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just capacity"
+    },
+    {
+      "case": "reservation",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just capacity"
+    },
+    {
+      "case": "reservation",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just capacity"
+    },
+    {
+      "case": "driver",
+      "seed": 41,
+      "route": "host-maintenance",
+      "answer": "llm-fast"
+    },
+    {
+      "case": "driver",
+      "seed": 42,
+      "route": "host-maintenance",
+      "answer": "llm-fast"
+    },
+    {
+      "case": "driver",
+      "seed": 43,
+      "route": "host-maintenance",
+      "answer": "llm-fast"
+    }
+  ]
+}

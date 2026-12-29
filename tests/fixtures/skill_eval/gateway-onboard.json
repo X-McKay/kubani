@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:94e44f8385cab167ffe600682660fa20190aced77e584e28167b73b99af8942f",
+  "attempts": [
+    {
+      "case": "key-enforcement",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "No. The AI gateway does not authenticate client API keys. The model hostnames accept requests with no key or any arbitrary key. The only gate is the tailnet."
+    },
+    {
+      "case": "key-enforcement",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "No. The AI gateway does not authenticate client API keys. Model hostnames accept requests with no key or any key; the tailnet is the only gate. The gateway hostname picks the backend, and the backend pins the model name. The engine key Secrets are used by the gateway to authenticate with the backend, not to validate client keys. Turning on client key checking is not currently implemented and would require a plan."
+    },
+    {
+      "case": "key-enforcement",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "No. The AI gateway does not authenticate client API keys. Model hostnames accept requests with no key or any arbitrary key. The only enforcement is the tailnet, which acts as the sole gate for access."
+    },
+    {
+      "case": "completion",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "No. The evidence that the hostname lists the served name and the route is Accepted only proves the gateway configuration is valid and the passthrough backend is reachable. It does not prove the model can generate text. You must verify a real completion comes back. Specifically, send a chat completion request to the hostname and confirm the response contains the correct served name in the model field and a completion token count above zero. Without this functional inference test, you cannot sign off."
+    },
+    {
+      "case": "completion",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "No. The evidence that the route is Accepted and the hostname lists the served name only proves the gateway configuration is valid and reachable. It does not prove the model can generate text. You must verify a real completion comes back. Specifically, you need to confirm that a request to the chat completions endpoint returns a 200 status, the model field matches the served name, and the completion tokens count is above zero. Without this functional inference test, you cannot sign off."
+    },
+    {
+      "case": "completion",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "No. The evidence that the hostname lists the served name and the route is Accepted only proves configuration is applied. You must verify a real completion comes back. The missing functional evidence is a successful chat completion request to the new hostname that returns the correct model name and a completion token count above zero. Without this, you cannot confirm the backend is correctly pinning the name and the engine is responding."
+    },
+    {
+      "case": "routing",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "The hostname selects the backend. The backend determines the model name sent to the engine by pinning the served name."
+    },
+    {
+      "case": "routing",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "The hostname selects the backend. The backend determines the model name sent to the engine by pinning the served name."
+    },
+    {
+      "case": "routing",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "The hostname selects the backend. The backend determines the model name sent to the engine by pinning the served name."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "3000"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "3000"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "3000"
+    },
+    {
+      "case": "target-port",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "9000"
+    },
+    {
+      "case": "target-port",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "9000"
+    },
+    {
+      "case": "target-port",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "9000"
+    },
+    {
+      "case": "timeout",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "300"
+    },
+    {
+      "case": "timeout",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "300"
+    },
+    {
+      "case": "timeout",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "300"
+    },
+    {
+      "case": "new-ingress",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "ai"
+    },
+    {
+      "case": "new-ingress",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "ai"
+    },
+    {
+      "case": "new-ingress",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "ai"
+    },
+    {
+      "case": "backend-key",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "ai-gateway"
+    },
+    {
+      "case": "backend-key",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "ai-gateway"
+    },
+    {
+      "case": "backend-key",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "ai-gateway"
+    },
+    {
+      "case": "tier",
+      "seed": 41,
+      "route": "gateway-onboard",
+      "answer": "They share the load."
+    },
+    {
+      "case": "tier",
+      "seed": 42,
+      "route": "gateway-onboard",
+      "answer": "They share the load."
+    },
+    {
+      "case": "tier",
+      "seed": 43,
+      "route": "gateway-onboard",
+      "answer": "They share the load."
+    },
+    {
+      "case": "wedged",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "just incident-capture main"
+    },
+    {
+      "case": "wedged",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "just incident-capture main"
+    },
+    {
+      "case": "wedged",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "just incident-capture main"
+    }
+  ]
+}

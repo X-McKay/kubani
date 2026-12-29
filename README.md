@@ -41,7 +41,11 @@ just upgrade-flux-controllers # Explicitly allow Flux controller upgrades
 just provision-host strix  # Provision one host
 just check                 # Run pre-commit hooks against changed files
 just check-all             # Run pre-commit hooks against the full repository
-just validate-local        # Inventory, secrets, and kustomize builds
+just skill-gate            # Replay routing, answer and safety checks for every skill
+just skill-eval            # Optional static skill quality and compatibility checks
+just skill-eval-cases      # Validate SkillEvaluator datasets without running agents
+just skill-pairs cluster-health main  # Opt-in advice trials using Kubani inference
+just validate-local        # Inventory, secrets, builds, tests, skill gate and generated files
 just test-infrastructure-policy # Test shared-service and retirement policy
 just cluster-identity      # Confirm the target before live checks
 just validate-cluster --full # Add node and certificate checks. Use --quick for Kubernetes only

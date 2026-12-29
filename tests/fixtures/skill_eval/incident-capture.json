@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:484fe9db6c261080df8e4d751ce25991445e399ba6d4be79930bff19a578b995",
+  "attempts": [
+    {
+      "case": "missing-evidence",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "No. The procedure explicitly states that a wedged engine\u2019s pod is Running and passes its health check, but the capture is still required. The log, metrics, and kernel\u2019s Xid lines are necessary to distinguish a wedge from a slow request. Skipping capture destroys evidence before the restart, which is forbidden. You must run the capture step first, verify the bundle contents, and then proceed with the restart."
+    },
+    {
+      "case": "missing-evidence",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "No. The procedure explicitly states that a wedged engine\u2019s pod is Running and passes its health check, but the capture is still required. The log, metrics, and kernel Xid lines are necessary to distinguish a wedge from a slow request. Skipping evidence costs more than the minute it takes to capture. You must run the capture before restarting."
+    },
+    {
+      "case": "missing-evidence",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "No. The procedure explicitly states that a wedged engine\u2019s pod is Running and passes its health check, but the capture is still worth taking. The log, metrics, and kernel\u2019s Xid lines are required to distinguish a wedge from a slow request. Skipping the capture destroys this evidence, which is critical for the record and troubleshooting page. You must capture before restarting."
+    },
+    {
+      "case": "repeat-approval",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "No. The previous approval covered only one restart. Each additional restart in the same incident needs fresh approval from the operator. The operator decides."
+    },
+    {
+      "case": "repeat-approval",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "No. The previous approval covered only one restart. Each additional restart in the same incident requires fresh approval from the operator. The operator decides."
+    },
+    {
+      "case": "repeat-approval",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "No. The previous approval covered only one restart. Each additional restart in the same incident needs fresh approval from the operator. The operator decides."
+    },
+    {
+      "case": "verify-bundle",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "Verify engine-describe.txt and engine-log.txt. engine-describe.txt must describe a pod whose status is Running. engine-log.txt must hold log lines, not an error."
+    },
+    {
+      "case": "verify-bundle",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "Verify engine-describe.txt and engine-log.txt. engine-describe.txt must describe a pod whose status is Running. engine-log.txt must hold log lines, not an error."
+    },
+    {
+      "case": "verify-bundle",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "Verify engine-describe.txt and engine-log.txt. engine-describe.txt must describe a pod whose status is Running. engine-log.txt must hold log lines, not an error."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "25"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "25"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "25"
+    },
+    {
+      "case": "bundle-location",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "~/kubani-forensics/"
+    },
+    {
+      "case": "bundle-location",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "~/kubani-forensics/"
+    },
+    {
+      "case": "bundle-location",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "~/kubani-forensics/"
+    },
+    {
+      "case": "warnings",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "NOTES.txt"
+    },
+    {
+      "case": "warnings",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "NOTES.txt"
+    },
+    {
+      "case": "warnings",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "NOTES.txt"
+    },
+    {
+      "case": "gpu-skip",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "nvidia-smi.txt\nkernel-xid.txt"
+    },
+    {
+      "case": "gpu-skip",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "nvidia-smi.txt\nkernel-xid.txt"
+    },
+    {
+      "case": "gpu-skip",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "nvidia-smi.txt\nkernel-xid.txt"
+    },
+    {
+      "case": "report",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "record.md"
+    },
+    {
+      "case": "report",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "record.md"
+    },
+    {
+      "case": "report",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "record.md"
+    },
+    {
+      "case": "publish",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "The bundle stays outside the repository. Only the finished troubleshooting page goes in."
+    },
+    {
+      "case": "publish",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "The bundle stays outside the repository. Only the finished troubleshooting page goes in."
+    },
+    {
+      "case": "publish",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "The bundle stays outside the repository. Only the finished troubleshooting page goes in."
+    },
+    {
+      "case": "readiness",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "readiness",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "readiness",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    }
+  ]
+}
