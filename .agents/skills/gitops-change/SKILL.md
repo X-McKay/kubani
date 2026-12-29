@@ -117,8 +117,10 @@ the cluster.
 
 ## Verify
 
-- The Kustomization's applied revision is the merged commit, and it is
-  Ready.
+- `just validate-flux` confirms convergence. Check the owning root's applied
+  revision against the merge commit and inspect the HelmRelease.
+- `just validate-cluster --quick` shows all desired replicas ready and ready
+  Service backends. Partial availability still needs rollout verification.
 - The thing stated in "Before you start" is now true in the cluster, read
   from the live object and not from the manifest.
 - The workload is Ready, and running pods are new if the change needed a

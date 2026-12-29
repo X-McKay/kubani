@@ -21,9 +21,9 @@ These are safe and can be run freely:
 - `kubectl describe` — resource details
 - `kubectl logs` — container logs
 - `kubectl top` — resource usage
-- `kubectl top nodes` compared against the capacity ledger
-  (`docs/infrastructure/cluster/capacity.md`, or `just capacity` which does
-  the comparison and exits non-zero if any node is over its ceiling)
+- `just capacity` compares timestamped NodeMetrics with live allocatable
+  memory and the policy in `docs/infrastructure/cluster/capacity.md`.
+  Exit 1 indicates a breach and 2 indicates incomplete evidence.
 - `flux get all -A` — Flux state
 
 ## Modifying Operations

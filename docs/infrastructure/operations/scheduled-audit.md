@@ -32,7 +32,7 @@ type it.
 `just audit` is the single entry point:
 
 ```
-audit: cluster-identity validate live-service-probes
+audit: cluster-identity validate validate-network live-service-probes
 ```
 
 In order:
@@ -42,12 +42,17 @@ In order:
    [Why `cluster-identity` runs first](#why-cluster-identity-runs-first) below.
 2. **`validate`** (`validate-local` + `validate-cluster`) — inventory parses,
    secrets are encrypted, git hooks are installed (`hooks-check`), kustomize
-   builds, and the live network/DNS/pod-CIDR checks pass.
+   builds, and the live workload, backend, Flux, DNS and routing checks pass.
+   Failed pod records only count as history with verified Ready replacements.
 3. **`validate-network`** — host-local checks on whichever node the audit runs
    on: Tailscale interface, pod CIDR routes, CoreDNS reachability, cross-node
    pod connectivity, and the UFW pod-forwarding rule. Must run ON a node; it
    reads that host's routes, UFW state and iptables chains.
 4. **`live-service-probes`** — the deployed services actually respond.
+
+The workflow also runs `just capacity` separately. A breach or incomplete
+node data fails that step. The live probes reuse readiness checks and treat
+partial rollouts as incomplete before reporting success.
 
 Not part of `audit` yet:
 
@@ -131,21 +136,17 @@ This has been observed twice: after a merge that touched only
 `infrastructure/gitops/apps/authentik/*.md`, and again after three merges
 that touched **only `uv.lock`**. Both cleared on their own within minutes.
 
-Before investigating anything, check whether a commit landed recently:
+Compare each root's applied revision with the latest commit on its
+source. Check for failed remediation or suspension immediately, even if
+the revisions match. Only wait for actual progress.
 
 ```bash
-flux get kustomizations -A
+just validate-flux
 git log --oneline origin/main -3
 ```
 
-If a Kustomization is on an older revision than `main`, wait for it to
-converge and re-run:
-
-```bash
-until [ -z "$(flux get kustomizations -A --status-selector ready=false \
-    | grep -v '^NAMESPACE' | grep -v '^$')" ]; do sleep 15; done
-just audit
-```
+Once all dependencies and releases are ready, rerun `just audit` on
+the designated node.
 
 This is the audit's one known false-positive source. It is not worth
 suppressing: a Kustomization stuck on an old revision for more than a few

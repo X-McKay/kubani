@@ -26,8 +26,9 @@ KUBECONFIG=/home/al/.kube/config kubectl logs -n flux-system -l app=helm-control
 git log --oneline -5 origin/main
 ```
 
-`just validate-flux` walks the layers with their dependencies and health
-checks. `just validate-gitops-build` builds every root locally, which shows
+`just validate-flux` checks every root, dependencies, health checks and
+HelmReleases. Compare applied revisions within a source. A Ready root alone
+cannot clear a failed release. `just validate-gitops-build` builds every root locally, which shows
 a kustomize error without the cluster.
 
 ## Known causes

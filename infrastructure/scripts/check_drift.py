@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Report drift between what this repo claims and what actually exists.
 
-Three independent comparators, each answering a question that went unasked
+Four independent comparators, each answering a question that went unasked
 long enough to cause real problems:
 
   1. scripts vs manifests  — validate_cluster.sh checked chat.almckay.io and
@@ -37,6 +37,10 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from cluster_checks import workload_checks
+from cluster_inventory import DNS, TCP, WORKLOADS
+from kube_read import Snapshot
 
 try:
     import yaml
@@ -103,7 +107,7 @@ def iter_manifest_docs():
 def manifest_facts() -> dict:
     """Collect what the manifests actually declare."""
     ingress_hosts: set[str] = set()
-    workloads: set[str] = set()  # bare service names
+    workloads: set[tuple[str, str, str]] = set()
     entrypoints_defined: set[str] = set()
     entrypoints_used: set[str] = set()
 
@@ -117,18 +121,8 @@ def manifest_facts() -> dict:
                 if isinstance(rule, dict) and rule.get("host"):
                     ingress_hosts.add(str(rule["host"]).strip().lower())
 
-        if kind in {"Deployment", "StatefulSet", "DaemonSet"}:
-            labels = (meta.get("labels") or {}) | (
-                ((doc.get("spec") or {}).get("template") or {}).get("metadata") or {}
-            ).get("labels", {})
-            svc = labels.get("app.kubernetes.io/name") or name
-            if svc:
-                workloads.add(str(svc).lower())
-
-        # Helm-deployed services have no workload manifest here; the release
-        # name is the closest thing to a declaration that they exist.
-        if kind == "HelmRelease" and name:
-            workloads.add(str(name).lower())
+        if kind in {"Deployment", "StatefulSet", "DaemonSet", "HelmRelease"} and name:
+            workloads.add((meta.get("namespace", "default"), kind, name))
 
         if kind == "IngressRouteTCP":
             for ep in (doc.get("spec") or {}).get("entryPoints") or []:
@@ -137,9 +131,7 @@ def manifest_facts() -> dict:
         # Traefik entry points live in a HelmChartConfig values blob.
         if kind == "HelmChartConfig" and name == "traefik":
             values = (doc.get("spec") or {}).get("valuesContent") or ""
-            for match in re.finditer(
-                r"--entrypoints\.([a-z0-9-]+)\.address", str(values)
-            ):
+            for match in re.finditer(r"--entrypoints\.([a-z0-9-]+)\.address", str(values)):
                 entrypoints_defined.add(match.group(1).lower())
 
     return {
@@ -161,49 +153,18 @@ def parse_bash_hosts(text: str) -> set[str]:
     }
 
 
-def parse_bash_service_table(text: str, array: str) -> dict[str, str]:
-    """Pull `["name"]="tier:namespace:selector"` entries out of a bash array.
-
-    The closing paren may be indented: these tables live inside `if` blocks.
-    """
-    block = re.search(rf"declare -A {array}=\((.*?)\n\s*\)", text, re.DOTALL)
-    if not block:
-        return {}
-    entries: dict[str, str] = {}
-    for m in re.finditer(r'\["([^"]+)"\]="([^"]*)"', block.group(1)):
-        entries[m.group(1)] = m.group(2)
-    return entries
-
-
 def compare_scripts_to_manifests(facts: dict, findings: Findings) -> None:
-    known_hosts = set(facts["ingress_hosts"])
-
-    validate = SCRIPTS / "validate_cluster.sh"
-    if validate.is_file():
-        text = validate.read_text(encoding="utf-8")
-
-        # Hostnames reachable only over TCP have no Ingress, so the script's own
-        # TCP table is the declaration that they are meant to exist.
-        for endpoint in parse_bash_service_table(text, "TCP_SERVICES"):
-            known_hosts.add(endpoint.split(":")[0].lower())
-
-        for host in parse_bash_hosts(text):
-            if host not in known_hosts:
-                findings.scripts_vs_manifests.append(
-                    f"validate_cluster.sh probes {host}, which no manifest defines"
-                )
-
-        for array, prefix in (("INFRA_SERVICES", "infra"), ("APP_SERVICES", "app")):
-            for svc, spec in parse_bash_service_table(text, array).items():
-                parts = spec.split(":")
-                selector = parts[-1]
-                sel_value = selector.split("=")[-1].lower() if "=" in selector else ""
-                if svc.lower() in facts["workloads"] or sel_value in facts["workloads"]:
-                    continue
-                findings.scripts_vs_manifests.append(
-                    f"validate_cluster.sh {array} lists '{svc}' ({prefix}), "
-                    f"which no manifest or HelmRelease declares"
-                )
+    known_hosts = set(facts["ingress_hosts"]) | TCP.keys()
+    for host in sorted(DNS - known_hosts):
+        findings.scripts_vs_manifests.append(f"validation probes {host}, which no manifest defines")
+    for w in WORKLOADS:
+        # K3s builtins and bootstrapped Flux controllers live outside the workload manifests.
+        if (
+            w.namespace not in {"kube-system", "flux-system"}
+            and (w.namespace, w.kind, w.name) not in facts["workloads"]
+            and (w.namespace, "HelmRelease", w.chart or w.name) not in facts["workloads"]
+        ):
+            findings.scripts_vs_manifests.append(f"no workload or HelmRelease declares {w.key}")
 
     for name in ("verify_services.sh", "validate_pods.sh"):
         path = SCRIPTS / name
@@ -241,13 +202,10 @@ def iter_doc_files():
 
 
 def compare_docs_to_manifests(facts: dict, findings: Findings) -> None:
-    known_hosts = set(facts["ingress_hosts"])
-    validate = SCRIPTS / "validate_cluster.sh"
-    if validate.is_file():
-        for endpoint in parse_bash_service_table(
-            validate.read_text(encoding="utf-8"), "TCP_SERVICES"
-        ):
-            known_hosts.add(endpoint.split(":")[0].lower())
+    known_hosts = set(facts["ingress_hosts"]) | TCP.keys()
+    tiers = {(w.tier, w.name) for w in WORKLOADS}
+    for tier, name in sorted(tiers.symmetric_difference(parse_service_tiers())):
+        findings.docs_vs_manifests.append(f"service tier mismatch for {tier} {name}")
 
     for path in iter_doc_files():
         rel = path.relative_to(REPO)
@@ -286,63 +244,12 @@ def parse_service_tiers() -> list[tuple[str, str]]:
     return rows
 
 
-def cluster_running_names() -> set[str] | None:
-    """Service names with at least one Running pod, or None if unreachable."""
-    try:
-        out = subprocess.run(
-            [
-                "kubectl",
-                "get",
-                "pods",
-                "-A",
-                "--field-selector=status.phase=Running",
-                "-o",
-                "json",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=45,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if out.returncode != 0:
-        return None
-    try:
-        payload = json.loads(out.stdout)
-    except json.JSONDecodeError:
-        return None
-
-    names: set[str] = set()
-    for item in payload.get("items", []):
-        labels = (item.get("metadata") or {}).get("labels") or {}
-        for key in ("app.kubernetes.io/name", "app", "k8s-app"):
-            if labels.get(key):
-                names.add(str(labels[key]).lower())
-    return names
-
-
 def compare_docs_to_cluster(findings: Findings) -> None:
-    tiers = parse_service_tiers()
-    if not tiers:
-        findings.skipped.append("docs vs cluster: Service Tiers table not found")
-        return
-
-    running = cluster_running_names()
-    if running is None:
-        findings.skipped.append("docs vs cluster: no reachable cluster")
-        return
-
-    for tier, service in tiers:
-        if tier == "Optional":
-            continue
-        needle = service.lower()
-        if any(needle in name or name in needle for name in running):
-            continue
-        findings.docs_vs_cluster.append(
-            f"cluster-stability.md lists '{service}' as {tier} (always on), "
-            f"but no Running pod matches it"
-        )
+    for result in workload_checks(Snapshot()):
+        if result.status == "unknown":
+            findings.skipped.append(f"docs vs cluster: {result.message}")
+        elif result.status in {"fail", "warn"}:
+            findings.docs_vs_cluster.append(f"{result.check}: {result.message}")
 
 
 # Static copies of in-cluster public material: (repo file, ConfigMap key,

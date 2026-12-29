@@ -43,7 +43,10 @@ just check                 # Run pre-commit hooks against changed files
 just check-all             # Run pre-commit hooks against the full repository
 just validate-local        # Inventory, secrets, and kustomize builds
 just test-infrastructure-policy # Test shared-service and retirement policy
-just validate-cluster      # Runtime cluster checks
+just cluster-identity      # Confirm the target before live checks
+just validate-cluster --full # Add node and certificate checks. Use --quick for Kubernetes only
+just validate-flux         # Every root, source revisions, releases and dependencies
+just capacity              # Live working sets and headroom, or --offline for policy only
 just live-service-probes   # Read-only live service interaction probes
 just flux-status           # Show Flux resources
 just flux-reconcile        # Reconcile Flux stack, then validate Flux and live probes

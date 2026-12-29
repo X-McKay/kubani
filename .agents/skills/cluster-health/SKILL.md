@@ -32,25 +32,15 @@ the repository; this checks the cluster.
 1. `just cluster-identity`. It confirms that `kubectl` points at this
    cluster by its node names. If it fails, stop: every later check would be
    describing some other cluster.
-2. `./infrastructure/scripts/validate_cluster.sh --full`. About 50 checks in
-   a few seconds: core components, Flux, services by tier, DNS, HTTPS, TCP,
-   certificates, nodes. Exit 0 is pass (with or without warnings), 1 is a
-   failed check, 2 is an unreachable cluster. Read
-   [references/checks.md](references/checks.md) when a line needs
-   interpreting, or to choose a narrower mode.
-3. `just validate-flux`. The `infrastructure`, `databases` and `apps`
-   Kustomizations, their dependencies and health checks. When checking a
-   change, also confirm the revision Flux applied is its commit on `main`:
-
-   ```bash
-   KUBECONFIG=/home/al/.kube/config flux get kustomizations -A
-   ```
-
-4. Pods that are not running:
-
-   ```bash
-   KUBECONFIG=/home/al/.kube/config kubectl get pods -A --no-headers | grep -v -E 'Running|Completed'
-   ```
+2. `just validate-cluster --full`. Use `--json` for per-check evidence.
+   See [references/checks.md](references/checks.md) for modes, outcomes and
+   release criteria. Report unknown checks even when another check failed.
+3. `just validate-flux`. Inspect every root, its dependencies and health
+   checks, and managed HelmReleases. Compare applied revisions with the
+   merge commit for the relevant source. A pending or suspended rollout
+   has not been verified.
+4. Review the pod checks in step 2. Separate historical records from active
+   failures. Investigate a missing backend even if the public route answers.
 
 5. Warnings, newest last. Read the age column; old events stay listed:
 
@@ -59,7 +49,9 @@ the repository; this checks the cluster.
    ```
 
 6. `just capacity`. Node memory against the ceilings in
-   `docs/infrastructure/cluster/capacity.md`. It exits 1 when a node is over.
+   `docs/infrastructure/cluster/capacity.md`. Use `just capacity --json` to
+   retain timestamps. Exit 1 means a breach and 2 means incomplete evidence.
+   Check both the working set and sparky's unified-memory floor.
 7. `just alerts`. Active alerts and silences from Alertmanager.
 8. The tailnet, on a machine that is on it:
 
@@ -81,8 +73,8 @@ Report these, each with what was seen and not "healthy" as a summary:
 | Nodes | How many are Ready, and which are not |
 | Validation | Passed, warnings and failed counts, and each warning or failed line |
 | Flux | Any Kustomization or HelmRelease not ready; for a change, whether the applied revision is its commit on `main` |
-| Pods | Each pod not running, with its namespace and state |
-| Capacity | Any node over its ceiling, with the figures |
+| Pods | Active failures and partial rollouts with namespace, state and ready counts |
+| Capacity | Over-budget or unknown nodes, sample age, signed headroom and largest measured pods on affected nodes |
 | Alerts | Active alerts and silences |
 | Network | Any node not reachable on the tailnet |
 
@@ -104,14 +96,10 @@ from this skill, even to clear something that looks stale.
 
 ## Gotchas
 
-- A pod listed as `Unknown`, `ContainerStatusUnknown` or
-  `UnexpectedAdmissionError` is usually the record of a pod that died with a
-  node restart, not an outage. Check the Deployment's ready count before
-  calling the service down. The validation counts these records, so it can
-  warn `1/3 running` for a Deployment that is fully available.
-- `just validate-cluster` takes no flags and runs the standard mode, without
-  the certificate and node checks. Run the script itself for `--quick` or
-  `--full`.
+- A historical record requires both a matching controller and enough
+  live Ready replacements. A failed Job or unowned pod still needs attention.
+- A service can be available during a partial rollout. Wait for all desired
+  replicas and a successful rollout before reporting a change complete.
 - `just alerts` reads Alertmanager through the Grafana pod. When Grafana is
   down it fails to connect. Report that as a monitoring failure; it does not
   mean there are no alerts.

@@ -132,8 +132,8 @@ Something else applies when:
 - `just validate-cluster` passes.
 - After a firewall change, `just validate-network` passes. It reads the
   host's own routes and firewall, so it runs on that node.
-- After a reservation change, `just capacity` reads as intended and
-  `docs/infrastructure/cluster/capacity.md` has the new figure.
+- After a reservation change, `just capacity` shows fresh usage and the
+  new allocatable value. Check that `docs/infrastructure/cluster/capacity.md` has the new figure.
 
 ## Approval points
 

@@ -66,8 +66,10 @@ just firewall-apply <host>        # Firewall tasks only — never restarts K3s
 # Validation
 just validate-local               # Inventory, secrets, kustomize build, tests, generated files, hooks
 just validate-gitops-build        # kustomize build all roots
-just validate-flux                # Flux Kustomization validation
-just validate-cluster             # Runtime cluster checks (kubectl-based, runs anywhere)
+just validate-flux                # Roots, dependencies, revisions and releases (--json)
+just cluster-identity             # Confirm the target before live checks
+just validate-cluster             # --quick, --full, --json
+just capacity                     # Working sets and headroom. --offline and --json supported
 just validate-network             # Host-local network checks — must run ON a node
 just secrets-check                # Every kind: Secret must be SOPS-encrypted
 just hooks-check                  # Assert the git hooks are installed

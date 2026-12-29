@@ -16,9 +16,9 @@ Workloads should target topology labels rather than hard-coded node names whenev
 
 | Tier | Services | Default state |
 |---|---|---|
-| Core | Traefik, cert-manager, PostgreSQL, Redis, Authentik | Always on |
-| Platform | Temporal, vLLM, Qdrant, FalkorDB, registry, Prometheus, Alertmanager, Grafana, Loki, Alloy, ntfy | Always on |
-| Optional | — (none currently) | Disabled until explicitly enabled |
+| Core | coredns, metrics-server, local-path-provisioner, traefik, source-controller, notification-controller, helm-controller, kustomize-controller, cert-manager, external-dns, gpu-operator, postgresql, redis-master, authentik-server, authentik-worker | Always on |
+| Platform | temporal-frontend, vllm, vllm-fast, gpu-broker-main, gpu-broker, qdrant, falkordb, registry, prometheus-server, alertmanager, alertmanager-ntfy, grafana, loki, alloy, ntfy | Always on |
+| Optional | redis-replicas, vllm-embeddings | Checked whenever replicas are requested |
 
 The monitoring stack moved from Optional to Platform: it is revived, not
 paused (roadmap 0.1 and 0.2,
@@ -36,14 +36,20 @@ The longer-term observability question this revival partially answers is
 tracked in
 [2026-05-09-audit-followup.md](../../plans/archive/2026-05-09-audit-followup.md).
 
-`validate_cluster.sh` reads these tiers: a `required` service with no pods fails
-the run, an `optional` one reports "not deployed" and passes. Move a service
-between tiers here and update the matching tier field in that script.
+The [inventory](../../../infrastructure/scripts/cluster_inventory.py) maps each
+name above to its namespace, controller and expected Service. Update both in
+one change. Tests compare these rows and drift checks use the same controllers.
+Only an explicitly scaled-down Optional workload can be inactive. A missing
+controller or required Service fails. The Temporal chart also creates an
+unused internal frontend Service with no backends.
 
-Optional services are validated whenever they are actually running. Their HTTPS
-endpoints are probed only when the backing workload has running pods, so a
-scaled-down stack cannot fail the run, and scaling it back up re-enables the
-checks automatically with no edit to the script.
+`just validate-cluster --quick` compares ready and desired capacity and checks
+EndpointSlices. A partial rollout warns. Zero ready capacity or no ready,
+non-terminating backend fails. Standard mode adds routing and an internal
+Prometheus readiness request via Grafana. A sign-in redirect only confirms a
+public route. Full mode also checks certificates and nodes. Use
+`just validate-flux` for source revisions, dependencies, suspended resources,
+HelmReleases, configured health checks and SOPS reference existence.
 
 ## Storage Policy
 
