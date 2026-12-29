@@ -43,9 +43,8 @@ Something else applies when:
 - **The image**, pushed and pinned by digest or CI sha tag.
 - **What the container needs**: its port, its health paths, the numeric user
   it runs as, and a first estimate of CPU and memory.
-- **Room on the node.** `just capacity`. New services go to rig0; read its
-  row. The recipe exits 1 when any node is over its ceiling, whichever node
-  that is.
+- **Room on the node.** Run `just capacity` and read rig0's headroom for
+  new services. Stop on exit 1 (breach) or 2 (incomplete evidence).
 - **Who calls it and how they authenticate.** Pick the row of the decision
   table in `.claude/rules/auth.md` before there is an Ingress.
 
@@ -84,7 +83,9 @@ Something else applies when:
 7. List the directory in `infrastructure/gitops/apps/kustomization.yaml`.
 
 8. Add the workload's line to `docs/infrastructure/cluster/capacity.md`:
-   requests, limits and node.
+   requests, limits and node. For a monitored service add its tier, workload
+   and expected Service in `infrastructure/scripts/cluster_inventory.py`
+   and update `docs/infrastructure/cluster/cluster-stability.md`.
 
 9. Confirm no placeholder is left. This prints nothing. The new files are
    not tracked yet, and `--untracked` is what makes git search them:
@@ -109,11 +110,11 @@ After Flux has applied it:
 ```bash
 KUBECONFIG=/home/al/.kube/config kubectl rollout status deployment/<name> -n <namespace> --timeout=10m
 KUBECONFIG=/home/al/.kube/config kubectl get pods -n <namespace> -l app.kubernetes.io/name=<name> -o wide
-KUBECONFIG=/home/al/.kube/config kubectl get endpoints,ingress,certificate -n <namespace>
+KUBECONFIG=/home/al/.kube/config kubectl get endpointslices,ingress,certificate -n <namespace>
 ```
 
-- The pod is Ready on rig0, the Service has an endpoint, and the certificate
-  is Ready.
+- The pod is Ready on rig0, the Service has a ready, non-terminating backend,
+  and the certificate is Ready.
 - From a machine on the tailnet, `https://<name>.almckay.io` answers, and
   answers as the auth row says (a redirect to sign-in, or a 401 without a
   key).

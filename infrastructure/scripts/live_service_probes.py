@@ -11,7 +11,6 @@ import argparse
 import base64
 import json
 import os
-import re
 import shutil
 import socket
 import subprocess
@@ -24,14 +23,18 @@ from dataclasses import dataclass
 from typing import Callable, Iterator
 
 
+from cluster_checks import (
+    endpoint_checks,
+    key,
+    flux_checks,
+    pod_checks,
+    ready_checks,
+    workload_checks,
+    prometheus_ready,
+)
+from kube_read import Snapshot
+
 TIMEOUT_SECONDS = 30
-EXPECTED_EMPTY_ENDPOINTS = {
-    ("cache", "redis-replicas"),
-    ("temporal", "temporal-internal-frontend"),
-}
-ZERO_REPLICA_ENDPOINT_OWNERS = {
-    ("vllm", "embeddings-api"): ("vllm", "vllm-embeddings"),
-}
 
 
 @dataclass
@@ -173,130 +176,11 @@ def probe_cluster_reachable() -> str:
     return "kubectl can reach the cluster"
 
 
-def probe_flux_revisions_aligned() -> str:
-    payload = kubectl_json(["get", "kustomizations", "-n", "flux-system"])
-    revisions: dict[str, str] = {}
-    not_ready: list[str] = []
-    for item in payload["items"]:
-        name = item["metadata"]["name"]
-        conditions = item.get("status", {}).get("conditions", [])
-        ready = next(
-            (condition for condition in conditions if condition.get("type") == "Ready"),
-            {},
-        )
-        if ready.get("status") != "True":
-            not_ready.append(name)
-        message = ready.get("message", "")
-        match = re.search(r"main@sha1:[0-9a-f]+", message)
-        if match:
-            revisions[name] = match.group(0)
-
-    expected = {"infrastructure", "databases", "apps", "flux-system"}
-    missing = expected - revisions.keys()
-    if not_ready:
-        raise ProbeError(f"not ready: {', '.join(sorted(not_ready))}")
-    if missing:
-        raise ProbeError(f"missing applied revisions for: {', '.join(sorted(missing))}")
-    unique_revisions = set(revisions.values())
-    if len(unique_revisions) != 1:
-        raise ProbeError(f"kustomizations are on mixed revisions: {revisions}")
-    return f"all Flux kustomizations are ready at {unique_revisions.pop()}"
-
-
-def probe_no_unhealthy_pods() -> str:
-    payload = kubectl_json(["get", "pods", "-A"])
-    unhealthy: list[str] = []
-    for item in payload["items"]:
-        namespace = item["metadata"]["namespace"]
-        name = item["metadata"]["name"]
-        phase = item.get("status", {}).get("phase")
-        pod_ref = f"{namespace}/{name}"
-        if phase == "Succeeded":
-            continue
-
-        if phase != "Running":
-            unhealthy.append(f"{pod_ref}:phase={phase}")
-            continue
-
-        conditions = item.get("status", {}).get("conditions", [])
-        ready = next(
-            (condition for condition in conditions if condition.get("type") == "Ready"),
-            {},
-        )
-        if ready.get("status") != "True":
-            unhealthy.append(f"{pod_ref}:not-ready")
-
-        for status in item.get("status", {}).get("containerStatuses", []):
-            state = status.get("state", {})
-            waiting = state.get("waiting")
-            terminated = state.get("terminated")
-            container = status.get("name", "unknown")
-            if waiting:
-                reason = waiting.get("reason", "waiting")
-                unhealthy.append(f"{pod_ref}/{container}:{reason}")
-            if terminated and terminated.get("exitCode", 0) != 0:
-                reason = terminated.get("reason", "terminated")
-                unhealthy.append(f"{pod_ref}/{container}:{reason}")
-
-    if unhealthy:
-        raise ProbeError(f"unhealthy pods: {', '.join(unhealthy)}")
-    return "all non-completed pods are running and ready"
-
-
-def probe_required_service_endpoints() -> str:
-    payload = kubectl_json(["get", "endpoints", "-A"])
-    deployments = kubectl_json(["get", "deployments", "-A"])
-    desired_replicas = {
-        (item["metadata"]["namespace"], item["metadata"]["name"]): item.get(
-            "spec", {}
-        ).get("replicas", 1)
-        for item in deployments["items"]
-    }
-    missing: list[str] = []
-    intentionally_inactive: list[str] = []
-    for item in payload["items"]:
-        namespace = item["metadata"]["namespace"]
-        name = item["metadata"]["name"]
-        if (namespace, name) in EXPECTED_EMPTY_ENDPOINTS:
-            continue
-        subsets = item.get("subsets", [])
-        addresses = [
-            address for subset in subsets for address in subset.get("addresses", [])
-        ]
-        if not addresses:
-            owner = ZERO_REPLICA_ENDPOINT_OWNERS.get((namespace, name))
-            if owner is not None and desired_replicas.get(owner) == 0:
-                intentionally_inactive.append(f"{namespace}/{name}")
-                continue
-            missing.append(f"{namespace}/{name}")
-    if missing:
-        raise ProbeError(
-            f"services without ready endpoints: {', '.join(sorted(missing))}"
-        )
-    if intentionally_inactive:
-        return (
-            "all non-exempt services have ready endpoints; "
-            f"{len(intentionally_inactive)} services are intentionally inactive"
-        )
-    return "all non-exempt services have ready endpoints"
-
-
-def probe_certificates_ready() -> str:
-    payload = kubectl_json(["get", "certificates", "-A"])
-    not_ready: list[str] = []
-    for item in payload["items"]:
-        namespace = item["metadata"]["namespace"]
-        name = item["metadata"]["name"]
-        conditions = item.get("status", {}).get("conditions", [])
-        ready = next(
-            (condition for condition in conditions if condition.get("type") == "Ready"),
-            {},
-        )
-        if ready.get("status") != "True":
-            not_ready.append(f"{namespace}/{name}")
-    if not_ready:
-        raise ProbeError(f"certificates not ready: {', '.join(sorted(not_ready))}")
-    return f"all {len(payload['items'])} cert-manager certificates are ready"
+def summarize(checks):
+    issues = [f"{c.check}: {c.message}" for c in checks if c.status in {"fail", "unknown", "warn"}]
+    if issues:
+        raise ProbeError(", ".join(issues))
+    return "ready or explicitly inactive"
 
 
 def probe_longhorn_volumes_healthy() -> str:
@@ -554,10 +438,12 @@ def probe_vllm_models(host: str) -> str:
     return f"{host} returned model list"
 
 
-def probe_embeddings_models() -> str:
-    deployment_payload = kubectl_json(
-        ["get", "deployment", "-n", "vllm", "vllm-embeddings"]
+def probe_embeddings_models(snapshot: Snapshot) -> str:
+    deployment_payload = next(
+        (obj for obj in snapshot.get("Deployment") if key(obj) == "vllm/vllm-embeddings"), None
     )
+    if deployment_payload is None:
+        raise ProbeError("missing vllm/vllm-embeddings")
     if deployment_payload.get("spec", {}).get("replicas", 1) == 0:
         raise ProbeSkip("vllm/vllm-embeddings is intentionally inactive")
     return probe_vllm_models("embeddings.almckay.io")
@@ -573,12 +459,18 @@ def run_probe(name: str, func: Callable[[], str]) -> ProbeResult:
 
 
 def build_probes(include_external: bool) -> list[tuple[str, Callable[[], str]]]:
+    snapshot = Snapshot()
     probes: list[tuple[str, Callable[[], str]]] = [
         ("cluster.reachable", probe_cluster_reachable),
-        ("cluster.flux_revisions_aligned", probe_flux_revisions_aligned),
-        ("cluster.no_unhealthy_pods", probe_no_unhealthy_pods),
-        ("cluster.required_service_endpoints", probe_required_service_endpoints),
-        ("cert_manager.certificates_ready", probe_certificates_ready),
+        ("cluster.flux_revisions_aligned", lambda: summarize(flux_checks(snapshot))),
+        ("cluster.workloads", lambda: summarize(workload_checks(snapshot))),
+        ("cluster.no_unhealthy_pods", lambda: summarize(pod_checks(snapshot))),
+        ("cluster.required_service_endpoints", lambda: summarize(endpoint_checks(snapshot))),
+        (
+            "cert_manager.certificates_ready",
+            lambda: summarize(ready_checks(snapshot, "certificates")),
+        ),
+        ("prometheus.ready", lambda: summarize(prometheus_ready())),
         ("longhorn.volumes_healthy", probe_longhorn_volumes_healthy),
         ("postgresql.select_read", probe_postgresql_select),
         ("redis.ping", probe_redis_ping),
@@ -621,7 +513,7 @@ def build_probes(include_external: bool) -> list[tuple[str, Callable[[], str]]]:
                 ("vllm_fast.models", lambda: probe_vllm_models("llm-fast.almckay.io")),
                 (
                     "embeddings.models",
-                    probe_embeddings_models,
+                    lambda: probe_embeddings_models(snapshot),
                 ),
             ]
         )

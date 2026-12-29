@@ -152,11 +152,11 @@ test-infrastructure-policy:
 test-inference-completion-bound:
     RUN_GATEWAY_IMAGE_TESTS=1 just test tests/test_inference_completion_bound.py
 
-validate-flux:
-    ./infrastructure/scripts/validate_kustomizations.sh
+validate-flux *ARGS:
+    ./infrastructure/scripts/validate_kustomizations.sh "$@"
 
-validate-cluster:
-    ./infrastructure/scripts/validate_cluster.sh
+validate-cluster *ARGS:
+    ./infrastructure/scripts/validate_cluster.sh "$@"
 
 # Distinct from validate-cluster, which is kubectl-based and runs from
 # anywhere. Host-local network validation: must run ON a node, since it
@@ -178,8 +178,8 @@ firewall-apply host *ARGS:
 provision-check:
     uv run ansible-playbook -i {{inventory_file}} {{ansible_dir}}/playbooks/provision_cluster.yml --check --diff
 
-live-service-probes:
-    ./infrastructure/scripts/live_service_probes.py
+live-service-probes *ARGS:
+    ./infrastructure/scripts/live_service_probes.py "$@"
 
 live-service-probes-internal:
     ./infrastructure/scripts/live_service_probes.py --internal-only
@@ -288,7 +288,7 @@ incident-capture engine:
 # ledger only, no cluster access.
 # Compare live node memory and per-namespace requests against docs/infrastructure/cluster/capacity.md.
 capacity *ARGS:
-    uv run python infrastructure/scripts/ops/capacity.py {{ARGS}}
+    uv run python infrastructure/scripts/ops/capacity.py "$@"
 
 # host: e.g. sparky. mode: pre | post. See .agents/skills/host-maintenance/SKILL.md.
 # Does not drain automatically — sparky's vLLM engines use Recreate, and when

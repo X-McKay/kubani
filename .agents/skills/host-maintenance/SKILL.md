@@ -135,7 +135,8 @@ Read-only, and safe to run days ahead:
    underneath the deployment and is investigated before the window is
    called done.
 
-4. `just capacity` reads as it did before, and the node is schedulable:
+4. `just capacity` has fresh readings within budget and enough host memory.
+   Confirm that the node is schedulable.
 
    ```bash
    KUBECONFIG=/home/al/.kube/config kubectl get node sparky

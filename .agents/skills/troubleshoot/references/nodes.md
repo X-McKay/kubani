@@ -16,7 +16,10 @@ KUBECONFIG=/home/al/.kube/config kubectl top nodes
 tailscale status | grep <node>
 ```
 
-`just capacity` compares memory with each node's ceiling.
+`just capacity` shows working-set headroom, host available memory and
+MemoryPressure separately. Exit 2 means the policy or measurements are
+incomplete. Check node membership and sample ages before diagnosing load.
+Namespace requests describe scheduling, not measured usage.
 
 On the node itself, when it can be reached:
 
@@ -34,7 +37,7 @@ pod routes, CoreDNS reachability and firewall forwarding.
 |---|---|---|
 | Node Ready but its pods cannot reach pods on other nodes; DNS failures in pod logs | Flannel routes lost after Tailscale restarted or was upgraded. `ip route` on the node shows no `10.42.x.0/24` routes to the others | Restart K3s on that node (operator). A systemd drop-in now does this when Tailscale restarts; see `docs/troubleshooting/flannel-routes-lost-after-tailscale-upgrade.md` |
 | Node NotReady, `tailscale status` shows it offline | The node is off the tailnet, so the API server cannot reach its kubelet | Tailscale on that node (operator) |
-| Node over its ceiling in `just capacity` | More was scheduled there than the ledger allows, or a workload grew | Find the namespace in the capacity output; change requests or placement in git and update `docs/infrastructure/cluster/capacity.md` |
+| Node over its ceiling in `just capacity` | More was scheduled there than the ledger allows, or a workload grew | Read measured pods and the unattributed gap. Check host processes before adjusting placement or limits in git and updating `docs/infrastructure/cluster/capacity.md` |
 | Dead pod records on a node after it came back | Pods that died with the restart, some refused at admission because the GPU plugin was not ready yet | See the pods reference |
 
 ## Fix routes

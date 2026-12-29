@@ -22,4 +22,5 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["infrastructure/scripts"]
 addopts = "-ra --strict-markers --strict-config"

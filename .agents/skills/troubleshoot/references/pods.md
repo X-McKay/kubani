@@ -28,7 +28,7 @@ in a crash loop.
 | `CrashLoopBackOff` | The process exits: bad configuration, a missing Secret key, a dependency it cannot reach | `logs --previous` |
 | `CreateContainerConfigError` | A Secret or ConfigMap key the pod references does not exist | Events; the GitOps reference for a Secret that did not decrypt |
 | `OOMKilled` in last state | The memory limit is below what the process uses | `describe pod`; raise the limit in git and the capacity ledger with it |
-| `Unknown`, `ContainerStatusUnknown` | The record of a pod whose node went away. The Deployment has already replaced it | The Deployment's ready count |
+| `Unknown`, `ContainerStatusUnknown` | A node may have gone away | Run `just validate-cluster --quick` to verify replacement ownership, Ready pods and backends |
 | `UnexpectedAdmissionError` | The kubelet refused the pod at start, typically a GPU pod admitted before the device plugin was ready after a node restart. The Deployment retried | The Deployment's ready count |
 | Running but not Ready | The readiness probe fails: still starting, or a dependency is down | `describe pod` for the probe failure |
 | An image that starts on one node and not on sparky | Wrong architecture or CUDA variant for the GB10 | `just inference-preflight <image>`; `.agents/skills/gitops-change/references/image-tags.md` |
@@ -39,7 +39,7 @@ in a crash loop.
 - A stuck pod of an otherwise healthy Deployment: delete the pod. Never
   `kubectl rollout restart` a Flux-managed workload; Flux removes the
   annotation it adds and the replacement pod is killed mid-start.
-- Dead pod records are harmless. Removing them is a delete in that
+- Only treat failed records as historical after proving replacement capacity. Removing them is a delete in that
   namespace, so it follows the same approval as any other write there.
 - Env values from a Secret do not reload. After a Secret changes, the pod
   has to be replaced to see the new value.

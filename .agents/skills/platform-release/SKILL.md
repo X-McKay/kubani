@@ -41,7 +41,8 @@ Something else applies when:
 - **The upstream notes** for every version between the running one and the
   target, not only the target's. Breaking changes and required intermediate
   versions go into the change record.
-- **Capacity.** `just capacity`; no node over its ceiling.
+- **Capacity.** `just capacity` must exit 0. Stop on a breach or incomplete
+  evidence. Verify sparky's independent floor on the host if unknown.
 - **Backups**, when the component holds data or migrates a schema: steps 1
   and 2 of `postgres-restore`, and a drill if the last one is more than a
   quarter old.

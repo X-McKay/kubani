@@ -1,9 +1,8 @@
 # Capacity Ledger
 
-The source of truth for what each node can hold and what already claims a
-slice of it. `just capacity` compares this file with reality
-(`kubectl top nodes` and per-namespace requests) and is non-zero if any
-node is above its ceiling. **A PR that adds or resizes a workload edits
+Run `just capacity` for the rollout gate, `just capacity --json` for the
+same measurements in bytes, or `just capacity --offline` to validate and
+print the policy without network access. **A PR that adds or resizes a workload edits
 this file as part of the same PR** — see roadmap section 9.1 rule 5 and
 the [platform release process](../operations/release-process.md)'s
 mandatory capacity ledger check.
@@ -19,8 +18,32 @@ rule).
 |---|---|---|---|---|---|
 | asio | control plane, etcd | 8 | 15 | 65 | no new app workloads |
 | rig0 | platform node | 27.5 | 25 | 75 | target for all new services; 25.4 GiB allocatable of 59 GiB (measured 2026-11-12, the rest is reserved for the workstation), and `kubectl top nodes` counts the workstation's own processes against it |
-| sparky | GPU, tainted nvidia.com/gpu | 15.5 | 110 | 80 | only vLLM, Alloy, DCGM; unified memory so GPU-resident bytes count |
+| sparky | GPU, tainted nvidia.com/gpu | 15.5 | 110 | 80 | only vLLM, Alloy, DCGM; verify unified memory separately |
 | strix | small worker, database role | 7 | 13 | 80 | overflow only; Postgres and FalkorDB use spare memory as cache, so stays at the 80% stop-the-line threshold rather than above it |
+
+## Reading the report
+
+The gate compares NodeMetrics working-set bytes with live Node allocatable
+memory. Headroom is the ceiling in bytes minus the working set, shown in
+GiB. A reading strictly above the ceiling stops a rollout immediately,
+even when the rounded display looks equal. The existing Prometheus alert
+uses a separate host formula and waits 15 minutes. It can disagree.
+Neither Prometheus nor Grafana is needed here.
+
+- Exit 0 means every measured node is within budget. Exit 1 means a breach,
+  including a measured breach of sparky's independent unified-memory floor.
+  Exit 2 means the gate is incomplete, even if another node is over budget.
+  Check for a malformed policy, missing or unexpected nodes, unusable
+  allocatable memory or NodeMetrics outside the last 120 seconds.
+- Linux MemAvailable comes directly from node exporters on the tailnet.
+  Kubernetes MemoryPressure is a separate node condition. Either may be
+  unknown without changing the working-set result. Verify sparky's floor
+  on the host before releasing if exporter data is unavailable.
+- For a breach, compare the largest fresh PodMetrics samples on that node.
+  Unattributed is the signed difference from **all** measured active pods.
+  Host activity, sampling skew and missing pod data can contribute.
+  The namespace table sums declared regular container requests, excluding
+  Failed and Succeeded pods. Requests do not measure consumption.
 
 ## Workloads
 
@@ -100,10 +123,8 @@ original estimate.
 | sparky | 26% cgroup-visible, plus ~48 GiB GPU-resident |
 | strix | 18% |
 
-Sparky's two numbers are both real: the cgroup figure is what `kubectl
-top` and node exporter see, and the GPU-resident figure is unified memory
-vLLM holds that never shows up in a cgroup counter. Read both against the
-80% ceiling, which already accounts for the GPU-resident share.
+On sparky, GPU-resident memory can be absent from the working set.
+Check the independent available-memory floor below on every release.
 
 ## Reading cadence (roadmap 9.3)
 
@@ -113,7 +134,7 @@ starting estimate to an observed one.
 
 | Signal | Where | Threshold that stops a stage |
 |---|---|---|
-| Node memory % (working set) | `kubectl top nodes`; node exporter panel | any node above its ceiling above |
+| Node memory % (working set) | `just capacity` | any node above its ceiling above |
 | Node memory on sparky incl. GPU | `free -g` on the node, `DCGM_FI_DEV_FB_USED`, vLLM "Free memory on device" log line | available below 15 GiB |
 | Pod restarts | kube-state-metrics `kube_pod_container_status_restarts_total` | any restart of a new service in the soak window |
 | OOMKilled | `kube_pod_container_status_last_terminated_reason` | any |

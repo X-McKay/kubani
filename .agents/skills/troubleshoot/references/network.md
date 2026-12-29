@@ -22,7 +22,7 @@ KUBECONFIG=/home/al/.kube/config kubectl logs -n kube-system -l app.kubernetes.i
 
 # 3. The route and the Service have something behind them
 KUBECONFIG=/home/al/.kube/config kubectl get ingress,ingressroutetcp -A | grep <name>
-KUBECONFIG=/home/al/.kube/config kubectl get endpoints -n <namespace> <service>
+KUBECONFIG=/home/al/.kube/config kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service> -o yaml
 
 # 4. A policy admits the traffic
 KUBECONFIG=/home/al/.kube/config kubectl get networkpolicy -n <namespace>
@@ -32,8 +32,8 @@ KUBECONFIG=/home/al/.kube/config kubectl get pods -n kube-system -l k8s-app=kube
 KUBECONFIG=/home/al/.kube/config kubectl logs -n kube-system -l k8s-app=kube-dns --tail=30
 ```
 
-`./infrastructure/scripts/validate_cluster.sh` runs steps 1 and 2 for every
-published name. `just validate-network`, on a node, checks that node's pod
+`just validate-cluster` checks the routes in the inventory and requires ready,
+non-terminating backends. A redirect alone only verifies the public route. `just validate-network`, on a node, checks that node's pod
 routes and firewall forwarding.
 
 ## Known causes
@@ -41,7 +41,7 @@ routes and firewall forwarding.
 | Symptom | Cause | Fix |
 |---|---|---|
 | A new service or a new caller times out; everything else works | No NetworkPolicy admits the path. Every operational namespace denies ingress by default | An allow rule for that path, in git |
-| Empty `endpoints` | The Service selector matches no ready pod | The pods reference; or the selector, in git |
+| No ready EndpointSlice backend | The Service selector matches no ready pod | The pods reference; or the selector, in git |
 | The name does not resolve, or resolves to an old address | The record is missing or stale. ExternalDNS creates records from Ingresses | `KUBECONFIG=/home/al/.kube/config kubectl logs -n external-dns -l app.kubernetes.io/name=external-dns --tail=30`; `docs/infrastructure/configuration/dns.md` |
 | Pods on one node cannot resolve or reach other nodes' pods | Flannel routes lost on that node | The nodes reference |
 | DNS timeouts across the cluster, Flux cannot resolve `github.com`, image pulls fail on DNS | CoreDNS cannot reach its upstream, or routes are lost | CoreDNS logs for the upstream error; then the nodes reference |

@@ -33,7 +33,9 @@ Something else applies when:
 
 - **Capacity.** `just capacity`, and read sparky's row. A stage on a node
   already over its ceiling is not a clean measurement and risks an eviction
-  during the rollout. The recipe exits 1 when any node is over.
+  during the rollout. Stop on exit 1 (breach) or 2 (incomplete).
+  Also verify sparky's host available memory against its unified-memory
+  floor in `docs/infrastructure/cluster/capacity.md` if unknown.
 - **One variable.** An image bump and a flag change are two stages, each
   compared with the stage before it.
 - **A quiet GPU.** No fine-tuning and no load on the other engine while a

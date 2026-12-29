@@ -21,7 +21,7 @@ KUBECONFIG=/home/al/.kube/config kubectl logs -n cert-manager -l app=cert-manage
 openssl s_client -connect <name>.almckay.io:443 -servername <name>.almckay.io </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
 ```
 
-`./infrastructure/scripts/validate_cluster.sh --full` lists every
+`just validate-cluster --full` lists every
 Certificate with its state.
 
 ## Known causes
