@@ -62,7 +62,7 @@ modelEngines:
     container: vllm
     servedNameFrom: {configMap: model-config, key: LLM_MODEL_NAME}
     backend: llm-main
-    release: Qwen3.6-35B-A3B-NVFP4
+    release: Qwen4-35B-A3B-NVFP4
   - name: fast
     namespace: vllm
     owner: platform

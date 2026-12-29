@@ -25,7 +25,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 POLICIES = ROOT / "infrastructure/gitops/apps/ai-gateway/agents/policies-auth.yaml"
 IMAGE = "ghcr.io/agentgateway/agentgateway@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b"
-MODELS = {"llm-main": "Qwen3.6-35B-A3B-NVFP4", "llm-fast": "Qwen/Qwen3.5-0.8B"}
+MODELS = {"llm-main": "Qwen4-35B-A3B-NVFP4", "llm-fast": "Qwen/Qwen3.5-0.8B"}
 
 
 def policies():

@@ -25,7 +25,7 @@ spec:
             - name: STARBASE_INFERENCE_URL
               value: https://llm.almckay.io/v1
             - name: STARBASE_MODEL
-              value: Qwen3.6-35B-A3B-NVFP4
+              value: Qwen4-35B-A3B-NVFP4
           readinessProbe:
             exec:
               command:

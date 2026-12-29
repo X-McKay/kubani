@@ -10,10 +10,10 @@ data:
   # per the engine's "Free memory on device (97.65/119.7 GiB)" startup log
   # line, measured 2026-09-30)
   # ---------------------------------------------------------------
-  # Main LLM  (Qwen3.6-35B-A3B-NVFP4):  0.4 util ≈ 47.9 GiB budget
-  #   measured breakdown: ~24 GiB weights + non-torch, ~21 GiB KV pool
-  #   (~2.06M tokens at fp8 KV dtype → ~15.7x concurrency at the 131072
-  #   max-model-len)
+  # Main LLM  (Qwen4-35B-A3B-NVFP4):    0.4 util ≈ 47.9 GiB budget
+  #   expected, not yet measured: ~25 GiB weights, 12 GiB KV pool, plus a
+  #   ~19 GiB n-gram (PLE) table that vLLM keeps in host memory, outside
+  #   this budget but in the same unified memory
   # Fast model (Qwen3.5-0.8B):          0.1 util ≈ 12 GiB budget
   # Embeddings (Qwen3-Embedding-0.6B):  0.10 util ≈ 12 GiB budget
   #   (currently replicas: 0 — see embeddings-deployment.yaml)
@@ -21,34 +21,23 @@ data:
   # Combined utilization must not exceed 0.85 (see Property 6 in design.md)
 
   # Main LLM model configuration
-  # Qwen3.6 35B-A3B MoE (256 experts, 8 active) with hybrid GDN linear-attention
-  # + full-attention layers. Multimodal (vision tower included) — currently
-  # served as text-only. Served model is nvidia/Qwen3.6-35B-A3B-NVFP4 — uses
-  # Marlin W4A16 MoE kernels (GB10 has no native FP4 compute) + FlashInfer
-  # attention; see forum post
-  # https://forums.developer.nvidia.com/t/qwen-qwen3-6-35b-a3b-and-fp8-has-landed/366822
-  LLM_MODEL_NAME: "Qwen3.6-35B-A3B-NVFP4"
-  LLM_MODEL_PATH: "nvidia/Qwen3.6-35B-A3B-NVFP4"
+  # Qwen4 35B-A3B MoE (256 experts, 8 active): hybrid GDN linear attention +
+  # Qwen Sparse Attention, n-gram embeddings, built-in MTP. Multimodal, served
+  # text-only (--language-model-only): the vision encoder needs an R595+
+  # driver and sparky runs 580.95.05.
+  # https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B (hardware dgx_spark_gb10)
+  LLM_MODEL_NAME: "Qwen4-35B-A3B-NVFP4"
+  LLM_MODEL_PATH: "nvidia/Qwen4-35B-A3B-NVFP4"
   LLM_GPU_MEMORY_UTILIZATION: "0.4"
-  # Pinned KV pool, from the engine's own startup log on 2026-09-30:
-  # "Free memory on device (97.65/119.7 GiB) on startup ... Actual usage is
-  # 24.23 GiB for consumed memory (weights + non-torch), 1.93 GiB for peak
-  # activation, and 0.65 GiB for CUDAGraph memory. Replace
-  # gpu_memory_utilization config with --kv-cache-memory=22473494016
-  # (20.93 GiB) to fit into requested memory". deployment.yaml passes this
-  # as --kv-cache-memory-bytes (the log prints the abbreviated spelling),
-  # which pins the KV pool and skips the memory-profiling pass on every
-  # restart (roadmap 0.6). --gpu-memory-utilization stays alongside it:
-  # without it vLLM's startup free-memory check uses the 0.92 default and
-  # refuses to start (89.6 of 119.7 GiB free with the fast engine resident,
-  # seen 2026-10-01). Remove LLM_KV_CACHE_MEMORY to roll back to profiling.
-  # Roadmap stage 1.6 (8 GiB, 8589934592) FAILED on 2026-10-01: c=4
-  # aggregate -20%, ITL p95 +20% to +145%, prefix-hit TTFT p95 +28%, even
-  # though the soak was clean. The profiled pool stays until the headroom
-  # is needed (embeddings is at replicas 0) and a re-run explains the drop.
-  LLM_KV_CACHE_MEMORY: "22473494016"
+  # Pinned KV pool (--kv-cache-memory-bytes), 12 GiB. The Qwen3.6 pool was
+  # 20.93 GiB (22473494016) at fp8; NVFP4 KV is about half the size per token,
+  # so this is sized for similar capacity while making room for the n-gram
+  # table. Re-check against the engine's startup log and the benchmark.
+  # --gpu-memory-utilization stays alongside it: without it vLLM's startup
+  # free-memory check uses the 0.92 default and refuses to start.
+  LLM_KV_CACHE_MEMORY: "12884901888"
 
-  # Context length - 128K (model supports up to 262K natively)
+  # Context length - 128K (model supports up to 1M natively)
   LLM_MAX_MODEL_LEN: "131072"
 
   # Prefill batching budget (forum default). Roadmap stage 1.4 tried 16384

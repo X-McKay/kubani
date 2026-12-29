@@ -117,7 +117,7 @@ spec:
       action: Require
       policy:
         matchExpressions:
-          - 'llm.requestModel == "Qwen3.6-35B-A3B-NVFP4" || llm.requestModel == "main"'
+          - 'llm.requestModel == "Qwen4-35B-A3B-NVFP4" || llm.requestModel == "main"'
           - '!("n" in json(request.body)) || json(request.body).n == 1'
           - '!("best_of" in json(request.body))'
           - '!("use_beam_search" in json(request.body)) || json(request.body).use_beam_search == false'

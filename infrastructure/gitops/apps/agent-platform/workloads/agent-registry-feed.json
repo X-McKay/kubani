@@ -819,14 +819,14 @@
         "kind": "Deployment",
         "name": "vllm"
       },
-      "servedName": "Qwen3.6-35B-A3B-NVFP4",
+      "servedName": "Qwen4-35B-A3B-NVFP4",
       "servedNameFrom": {
         "kind": "ConfigMap",
         "name": "model-config",
         "key": "LLM_MODEL_NAME"
       },
       "backend": "llm-main",
-      "release": "Qwen3.6-35B-A3B-NVFP4"
+      "release": "Qwen4-35B-A3B-NVFP4"
     },
     {
       "name": "fast",

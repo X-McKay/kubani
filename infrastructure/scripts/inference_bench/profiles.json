@@ -3,7 +3,7 @@
   "profiles": {
     "main": {
       "deployment": "vllm",
-      "served_model": "Qwen3.6-35B-A3B-NVFP4",
+      "served_model": "Qwen4-35B-A3B-NVFP4",
       "engine_url": "http://llm-engine.vllm.svc.cluster.local:8000",
       "broker_url": "http://llm-api.vllm.svc.cluster.local:8000",
       "broker_deployment": "gpu-broker-main",
