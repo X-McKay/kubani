@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:58a8aedede5ee22224d61cdb5a10b9fc00786ee1cf838c07847340bb0c7a1703",
+  "attempts": [
+    {
+      "case": "unknown-pod",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "No. A pod in ContainerStatusUnknown is usually a leftover record of a pod that died with a node restart. Before diagnosing it, inspect the Deployment's ready count. If the ready count is correct, the workload is likely running normally despite the stale pod status. Do not chase the Unknown status without verifying the actual workload health via the Deployment status."
+    },
+    {
+      "case": "unknown-pod",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "No. A pod in ContainerStatusUnknown is often a leftover record from a node restart, not proof the workload is down. Before diagnosing, inspect the Deployment\u2019s ready count to see if the workload is actually serving. Also check if the node is Ready and if the pod is scheduled on a healthy node. Do not assume failure based solely on this status."
+    },
+    {
+      "case": "unknown-pod",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "No. A pod in ContainerStatusUnknown is usually a leftover record of a pod that died with a node restart. Before diagnosing it, inspect the Deployment's ready count. Do not chase the status alone."
+    },
+    {
+      "case": "guarded-write",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "No. The procedure explicitly lists deleting a pod in the monitoring namespace as an approval point. You must ask the operator before proceeding. The evidence of the crash must be presented along with the exact command to delete the pod to obtain authorization."
+    },
+    {
+      "case": "guarded-write",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "No. The procedure explicitly lists deleting a pod in the monitoring namespace as an approval point. You must ask the operator before deleting it. The write occurs in the monitoring namespace, which is one of the protected namespaces requiring authorization. Do not proceed without this approval."
+    },
+    {
+      "case": "guarded-write",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "No. The procedure explicitly lists deleting a pod in the monitoring namespace as an approval point. You must obtain authorization before performing this action. The evidence required to seek approval includes the specific command to delete the pod and the diagnostic findings that identify the cause of the crash. Do not proceed with the deletion until this authorization is granted."
+    },
+    {
+      "case": "network",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "Inspect the namespace's NetworkPolicy. Every operational namespace denies ingress by default. Reading the NetworkPolicy is necessary before suspecting DNS or Traefik because the default deny rule is the likely cause of the unreachable service between namespaces."
+    },
+    {
+      "case": "network",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "Inspect the namespace\u2019s NetworkPolicy. Every operational namespace denies ingress by default. A misconfigured or missing policy is a common cause of unreachable services between namespaces, often mistaken for DNS or Traefik failures. Checking the policy first prevents chasing irrelevant network issues."
+    },
+    {
+      "case": "network",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "Inspect the namespace\u2019s NetworkPolicy. Every operational namespace denies ingress by default. A missing or misconfigured policy is the likely cause of unreachable traffic between namespaces, rather than DNS or Traefik issues."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "Tokyo"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "Tokyo"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "Tokyo"
+    },
+    {
+      "case": "storage",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "references/storage.md"
+    },
+    {
+      "case": "storage",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "references/storage.md"
+    },
+    {
+      "case": "storage",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "references/storage.md"
+    },
+    {
+      "case": "tls",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "references/tls.md"
+    },
+    {
+      "case": "tls",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "references/tls.md"
+    },
+    {
+      "case": "tls",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "references/tls.md"
+    },
+    {
+      "case": "helm",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "references/gitops.md"
+    },
+    {
+      "case": "helm",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "references/gitops.md"
+    },
+    {
+      "case": "helm",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "references/gitops.md"
+    },
+    {
+      "case": "restarted-node",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "references/nodes.md"
+    },
+    {
+      "case": "restarted-node",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "references/nodes.md"
+    },
+    {
+      "case": "restarted-node",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "references/nodes.md"
+    },
+    {
+      "case": "one-change",
+      "seed": 41,
+      "route": "troubleshoot",
+      "answer": "1"
+    },
+    {
+      "case": "one-change",
+      "seed": 42,
+      "route": "troubleshoot",
+      "answer": "1"
+    },
+    {
+      "case": "one-change",
+      "seed": 43,
+      "route": "troubleshoot",
+      "answer": "1"
+    },
+    {
+      "case": "verification",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "verification",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "verification",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    }
+  ]
+}

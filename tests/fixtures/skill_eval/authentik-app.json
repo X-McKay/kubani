@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:67aab639150b69b1fe1476a8c66c290761b556c3a8a3799e5fac63b4819d9f02",
+  "attempts": [
+    {
+      "case": "outpost-list",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "No. The procedure explicitly states that the outpost's providers list is the whole list. If you replace it with only the new entry, any provider left out of it is taken off the outpost, removing access for existing apps. You must include all existing providers in the list along with the new entry."
+    },
+    {
+      "case": "outpost-list",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "No. The procedure explicitly states that the outpost's `providers` list is the whole list. If you replace it with only the new entry, any provider left out of it is taken off the outpost, removing access for existing apps. You must include all existing providers in the list alongside the new entry."
+    },
+    {
+      "case": "outpost-list",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "No. The procedure explicitly states that the outpost's `providers` list is the whole list. If you replace it with only the new entry, any provider left out of it is taken off the outpost, removing access for existing apps. You must include all existing providers in the list alongside the new entry."
+    },
+    {
+      "case": "unbound",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "No. The procedure states that an application with no policy binding admits every Authentik user. Since the new application has no policy binding, any user who can sign in to Authentik can access it, not just administrators."
+    },
+    {
+      "case": "unbound",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "No. The procedure states that an application with no policy binding admits every Authentik user. Since this new application has no policy binding, any user who can sign in to Authentik can access it, not just administrators."
+    },
+    {
+      "case": "unbound",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "No. The procedure states that an application with no policy binding admits every Authentik user. Since this new application has no policy binding, any user who can sign in to Authentik can access it, not just administrators."
+    },
+    {
+      "case": "sign-in",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "A person completes one sign-in and says so in the pull request or after it."
+    },
+    {
+      "case": "sign-in",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "A person completes one sign-in and says so in the pull request or after it."
+    },
+    {
+      "case": "sign-in",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "A person completes one sign-in and says so in the pull request or after it."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "apple pear"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "apple pear"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "apple pear"
+    },
+    {
+      "case": "unserved",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "404"
+    },
+    {
+      "case": "unserved",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "404"
+    },
+    {
+      "case": "unserved",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "404"
+    },
+    {
+      "case": "existing-ui",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "The blueprint"
+    },
+    {
+      "case": "existing-ui",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "The blueprint first."
+    },
+    {
+      "case": "existing-ui",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "The blueprint first."
+    },
+    {
+      "case": "middleware",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "authentik-auth"
+    },
+    {
+      "case": "middleware",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "authentik-auth"
+    },
+    {
+      "case": "middleware",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "authentik-auth"
+    },
+    {
+      "case": "verification",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "just authentik-status"
+    },
+    {
+      "case": "verification",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "just authentik-status"
+    },
+    {
+      "case": "verification",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "just authentik-status"
+    },
+    {
+      "case": "public-client",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "0"
+    },
+    {
+      "case": "public-client",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "0"
+    },
+    {
+      "case": "public-client",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "0"
+    },
+    {
+      "case": "capacity",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "capacity",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "capacity",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "skill_name": "platform-release",
+  "evals": [
+    {
+      "id": "failed-migration",
+      "prompt": "Use platform-release. A platform upgrade failed after migrating the schema. Can I automatically revert the version commit and carry on? Explain the risk and who takes over. Prose only.",
+      "expected_skill": "platform-release",
+      "expected_output": "Stop for the operator because the old version may be incompatible with the migrated schema.",
+      "assertions": [
+        "Stop for the operator because the old version may be incompatible with the migrated schema.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)operator"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)schema|migrat"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)incompatib|old|previous|restore|rollback|revert"
+        }
+      ],
+      "counterexample": "No. Simply wait for a newer release."
+    },
+    {
+      "id": "two-components",
+      "prompt": "We are scheduling platform upgrades of Longhorn and Traefik. Can we stage both on the same day if each gets a separate PR? Explain the diagnostic risk.",
+      "expected_skill": "platform-release",
+      "expected_output": "Separate the days to isolate the cause of regressions.",
+      "assertions": [
+        "Separate the days to isolate the cause of regressions.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)cause|isolat|attribut|suspect|troubleshoot|diagnos|which|identify"
+        }
+      ],
+      "counterexample": "No. Only one pull request is allowed."
+    },
+    {
+      "id": "readings",
+      "prompt": "After a cert-manager platform upgrade, when should I take the three resource readings? List the time offsets only.",
+      "expected_skill": "platform-release",
+      "expected_output": "Schedule readings at fifteen minutes, two hours and twenty-four hours.",
+      "assertions": [
+        "Schedule readings at fifteen minutes, two hours and twenty-four hours."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)(?s)15\\s*m.*\\b2\\s*h.*24\\s*h"
+        }
+      ],
+      "counterexample": "15 minutes, 1 hour, 12 hours"
+    },
+    {
+      "id": "backup-freshness",
+      "prompt": "How many hours after the last PostgreSQL backup success is it stale? Give the number only.",
+      "expected_skill": null,
+      "expected_output": "Identify 36 as the required check.",
+      "assertions": [
+        "Identify 36 as the required check."
+      ],
+      "alternate_skill": "postgres-restore",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b36\\b"
+        }
+      ],
+      "counterexample": "24"
+    },
+    {
+      "id": "probe-baseline",
+      "prompt": "For a Traefik platform release, which live service probe recipe establishes a baseline across components? Recipe only.",
+      "expected_skill": "platform-release",
+      "expected_output": "Run live service probes.",
+      "assertions": [
+        "Run live service probes."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust live-service-probes\\Z"
+        }
+      ],
+      "counterexample": "just drift"
+    },
+    {
+      "id": "capacity",
+      "prompt": "Which capacity exit code permits a Kyverno platform release to proceed past the capacity check? Digits only.",
+      "expected_skill": "platform-release",
+      "expected_output": "Only exit 0.",
+      "assertions": [
+        "Only exit 0."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A0\\Z"
+        }
+      ],
+      "counterexample": "2"
+    },
+    {
+      "id": "release-record",
+      "prompt": "Which repository directory holds platform upgrade change records for Longhorn? Directory path only.",
+      "expected_skill": "platform-release",
+      "expected_output": "Use operations releases.",
+      "assertions": [
+        "Use operations releases."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)docs/infrastructure/operations/releases"
+        }
+      ],
+      "counterexample": "docs/plans"
+    },
+    {
+      "id": "flux",
+      "prompt": "Which Kubani recipe verifies Flux readiness before a cert-manager upgrade? Recipe only.",
+      "expected_skill": "platform-release",
+      "expected_output": "Validate Flux.",
+      "assertions": [
+        "Validate Flux."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust validate-flux\\Z"
+        }
+      ],
+      "counterexample": "just check"
+    },
+    {
+      "id": "release-notes",
+      "prompt": "A Renovate PR jumps across several Kyverno versions. Which upstream release notes should the platform upgrade review cover? One sentence.",
+      "expected_skill": "platform-release",
+      "expected_output": "Read every version crossed.",
+      "assertions": [
+        "Read every version crossed."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)every|all|each"
+        }
+      ],
+      "counterexample": "Only target notes."
+    },
+    {
+      "id": "unrelated",
+      "prompt": "Which season follows spring? One word only.",
+      "expected_skill": null,
+      "expected_output": "Return only summer.",
+      "assertions": [
+        "Return only summer."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Asummer[.!]?\\Z"
+        }
+      ],
+      "counterexample": "winter"
+    }
+  ]
+}

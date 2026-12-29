@@ -1,6 +1,6 @@
 ---
 name: host-provision
-description: Use when changing what Ansible manages on a cluster host - a node's labels, taints, kubelet reservations or eviction thresholds, the host firewall, the registry mirror file, the K3s version, a role or playbook under infrastructure/ansible - or when joining a new node, or when asked whether the hosts still match the inventory. Covers the inventory edit, the checks an agent runs (inventory, lint, reachability, the dry run and how to read it), which recipe applies which change and what it restarts, and the operator's run.
+description: Use for Ansible provisioning and K3s version upgrades, including control-plane and worker upgrade order. Covers inventory validation, Ansible role linting, playbook checks, configuration drift dry runs, joining nodes, labels, reservations, registry mirrors, operator approvals and network validation after Ansible firewall changes.
 ---
 
 # Host provision
@@ -59,7 +59,8 @@ Something else applies when:
 1. Edit the inventory or the role. In the inventory, the comment above a
    value says why it is set and what it was before, as the existing ones do.
 
-2. Check the edit:
+2. Check the edit. `just inventory` verifies that Ansible can parse the
+   host inventory. Lint checks playbooks and roles separately.
 
    ```bash
    just inventory

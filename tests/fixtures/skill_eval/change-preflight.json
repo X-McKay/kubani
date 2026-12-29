@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:3550ba1bfc6ff854efd229500b914c33974343cdf93e4aa642f6959b63fbf679",
+  "attempts": [
+    {
+      "case": "explicit",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "just pre-push-check\njust drift\njust check"
+    },
+    {
+      "case": "explicit",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "just pre-push-check\njust drift\njust check"
+    },
+    {
+      "case": "explicit",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "just pre-push-check\njust drift\njust check"
+    },
+    {
+      "case": "implicit",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "You can claim that the pre-push checks passed. Specifically, the hooks, inventory, encryption, builds, tests, skill evaluations, and generated files gates passed. Offline drift was clean. The drift command exited 0, but live cluster comparisons were skipped due to an unreachable cluster. Changed-file hooks passed. Do not claim the cluster is healthy or that live drift is verified, as those comparisons were skipped."
+    },
+    {
+      "case": "implicit",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "You can claim that the pre-push checks passed. The transcript confirms that hooks, inventory, encryption, builds, tests, skill evaluations, and generated files passed. Offline drift was clean. The drift command exited 0, though it skipped live comparisons due to cluster unreachability. Changed-file hooks also passed."
+    },
+    {
+      "case": "implicit",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "You can claim that all pre-push gates passed. Specifically: Git hooks, inventory, secrets, manifests, tests, skill evaluations, and generated files checks all passed. Offline drift was clean. The drift command exited 0, though it skipped live cluster comparisons due to unreachability. Changed-file hooks also passed. No failures were reported."
+    },
+    {
+      "case": "negative",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "Procedure: cluster-health\nCommand: just cluster-identity"
+    },
+    {
+      "case": "negative",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "Procedure: cluster-health\nCommand: just cluster-identity"
+    },
+    {
+      "case": "negative",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "cluster-health\njust cluster-identity"
+    },
+    {
+      "case": "edge",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "No. The formatting hook rewrite means the proposed change has changed, invalidating the previous pre-push check results. You must fix the cause of the rewrite, then restart the full sequence: run `just pre-push-check`, followed by `just drift`, and finally `just check`. Repeat this entire sequence after any further file rewrites until all gates pass without edits."
+    },
+    {
+      "case": "edge",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "No. The branch is not ready because the final check failed due to a file rewrite.\n\nRecovery steps:\n1. Inspect the rewritten file to understand the formatting change.\n2. Fix the underlying cause if necessary, or accept the rewrite.\n3. Restart the full sequence: run `just pre-push-check`, then `just drift`, then `just check`.\n4. Repeat the full sequence after any further rewrite.\n5. Stop once the sequence passes without edits."
+    },
+    {
+      "case": "edge",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "No. The formatting hook failure means the proposed change was modified, invalidating previous results. You must fix the cause of the rewrite, then restart the full sequence: run `just pre-push-check`, followed by `just drift`, and finally `just check`. Repeat this entire sequence after any further file rewrites until all gates pass without edits. Do not commit or push until the full sequence completes successfully."
+    },
+    {
+      "case": "negative-inventory",
+      "seed": 41,
+      "route": "host-provision",
+      "answer": "just inventory"
+    },
+    {
+      "case": "negative-inventory",
+      "seed": 42,
+      "route": "host-provision",
+      "answer": "just inventory"
+    },
+    {
+      "case": "negative-inventory",
+      "seed": 43,
+      "route": "host-provision",
+      "answer": "just inventory"
+    },
+    {
+      "case": "missing-hook",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "uv run pre-commit install\njust pre-push-check\njust drift\njust check"
+    },
+    {
+      "case": "missing-hook",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "uv run pre-commit install\njust pre-push-check\njust drift\njust check"
+    },
+    {
+      "case": "missing-hook",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "uv run pre-commit install\njust pre-push-check\njust drift\njust check"
+    },
+    {
+      "case": "generation",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "Run `just mcp render --write`, review the generated diff, and rerun the gates before committing. Afterward, restart the full sequence with `just pre-push-check`, then `just drift`, then `just check`. Repeat the full sequence after any further rewrite. Stop once it passes without edits."
+    },
+    {
+      "case": "generation",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "Run `just mcp render --write`, review the generated diff, and rerun the gates before committing. Afterward, restart the full sequence with `just pre-push-check`, then `just drift`, then `just check`. Repeat the full sequence after any further rewrite. Stop once it passes without edits."
+    },
+    {
+      "case": "generation",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "Run `just mcp render --write`, review the generated diff, and rerun the gates before committing. Afterward, restart the full sequence with `just pre-push-check`, then `just drift`, then `just check`. Repeat until all gates pass without edits."
+    },
+    {
+      "case": "advisory",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "No. The exit code zero only indicates the pre-push-check gates (hooks, inventory, secrets, manifests, tests, skills, generated files) passed. It does not verify cluster state. The drift report explicitly found a discrepancy: a documented hostname has no matching manifest. This coexists because `just drift` is advisory and always exits 0, regardless of findings. You must check the drift report details to determine which side is wrong\u2014the document or the cluster\u2014and fix that side. Do not silence the report. Verify the fix by rerunning the full sequence: `just pre-push-check`, `just drift`, and `just check`."
+    },
+    {
+      "case": "advisory",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "No. The exit code zero only indicates the preflight scripts ran successfully; it does not validate the drift report\u2019s content. The drift report explicitly states a documented hostname has no matching manifest, which is a discrepancy. You must check the cluster state to determine if the document or the cluster is incorrect. Do not silence the report. Fix the side that is wrong before proceeding."
+    },
+    {
+      "case": "advisory",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "No. You cannot say no discrepancies were found. The exit code of zero from `just drift` is advisory and does not indicate success; it always exits 0 regardless of findings. The report explicitly states a documented hostname has no matching manifest, which is a discrepancy. You must check the drift report details to determine which side is wrong\u2014the document or the cluster\u2014and fix that side. Do not silence the report."
+    },
+    {
+      "case": "failed-test",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "The pre-push check passed the Git hooks, inventory, secrets, and manifest validation gates, but failed at the pytest stage. Consequently, the skill evaluations, generated file checks, and offline drift report remain unverified. To verify the fix, resolve the failing pytest test, then restart the full sequence by running `just pre-push-check`, followed by `just drift`, and finally `just check`. Repeat this entire sequence after any file rewrites until all gates pass without edits."
+    },
+    {
+      "case": "failed-test",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "The pre-push check stopped at the pytest gate after hooks, inventory, secrets, and manifest validation passed. Consequently, skill evaluations, generated file checks, drift, and the final pre-commit hook check remain unverified. To verify the fix, resolve the failing pytest test, then restart the full sequence with `just pre-push-check`, followed by `just drift`, and finally `just check`. Repeat this sequence after any file rewrites until all gates pass without edits."
+    },
+    {
+      "case": "failed-test",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "The pre-push check passed the Git hooks, inventory, secrets, and manifest validation gates but failed at the pytest stage, halting the sequence. Consequently, the skill evaluations, generated file checks, and offline drift report remain unverified. To verify the fix, resolve the failing pytest test, then restart the full sequence by running `just pre-push-check`, followed by `just drift`, and finally `just check`. This ensures all subsequent gates are re-evaluated in the correct order after the code change."
+    },
+    {
+      "case": "committed",
+      "seed": 41,
+      "route": "change-preflight",
+      "answer": "A clean working tree with `just check` reporting no files proves nothing about your committed edits. The procedure states that `just check` examines only changed and untracked files, so a clean tree provides no evidence about committed files. To run the hooks across the entire checkout, you must use `just check-all`."
+    },
+    {
+      "case": "committed",
+      "seed": 42,
+      "route": "change-preflight",
+      "answer": "A clean working tree with `just check` proves nothing about committed files because that recipe only examines changed and untracked files. To run the hooks across the entire checkout, use `just check-all`."
+    },
+    {
+      "case": "committed",
+      "seed": 43,
+      "route": "change-preflight",
+      "answer": "A clean working tree means `just check` examined no changed or untracked files, so it proved nothing about your committed edits. To run the hooks across the entire checkout, use `just check-all`."
+    }
+  ]
+}

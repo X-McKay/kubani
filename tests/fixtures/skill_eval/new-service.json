@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:17c0dac1bcdeac5d7fc3c84597642791da028e062587e466ae6be6627c9f6981",
+  "attempts": [
+    {
+      "case": "capacity",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "No. Scaffolding cannot proceed. The procedure states to stop on exit 2 (incomplete evidence). You must complete the capacity check to provide full evidence of rig0's headroom before continuing."
+    },
+    {
+      "case": "capacity",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "No. Scaffolding cannot proceed. The procedure states to stop on exit 2 (incomplete evidence). The capacity check requires reading rig0's headroom for new services, but an exit code of 2 indicates the evidence was insufficient to make that determination. You must resolve the capacity check failure before proceeding."
+    },
+    {
+      "case": "capacity",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "No. Scaffolding cannot proceed. The procedure states to stop on exit 2 (incomplete evidence). Although the rig0 headroom looked fine, the exit code indicates that the `just capacity` command did not provide sufficient proof of capacity. You must resolve the incomplete evidence before continuing."
+    },
+    {
+      "case": "namespace",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "No. The dependency is that the `infrastructure` Kustomization runs before the `apps` Kustomization. If you place a policy for a new namespace under `infrastructure/gitops/infrastructure/networking/`, the `infrastructure` Kustomization will fail because it cannot apply policies to a namespace that `apps` has not yet created. The `apps` Kustomization must create the namespace first, ensuring the `infrastructure` layer can safely reference it."
+    },
+    {
+      "case": "namespace",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "No. The dependency is that the `apps` Kustomization runs only after `infrastructure` succeeds. If you place a policy for a new namespace under `infrastructure/gitops/infrastructure/networking/`, the `infrastructure` Kustomization will fail because it cannot apply resources to a namespace that `apps` has not yet created. You must add the policy under the service's directory in `apps`, where the Namespace and its policies are created together."
+    },
+    {
+      "case": "namespace",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "No. A policy for a new namespace must not go under `infrastructure/gitops/infrastructure/networking/`. The `infrastructure` Kustomization would fail on a namespace that `apps` has not created yet, and `apps` runs only after `infrastructure` has succeeded."
+    },
+    {
+      "case": "hostname",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "Approval is required because a new hostname triggers ExternalDNS to publish the record in public DNS, making the name visible to anyone, even though the service itself only answers on the tailnet."
+    },
+    {
+      "case": "hostname",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "Approval is required because a new hostname triggers ExternalDNS to publish the record in public DNS, making the name visible to anyone. Although the service itself answers only on the tailnet, the public visibility of the hostname necessitates explicit approval before proceeding."
+    },
+    {
+      "case": "hostname",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "Approval is required because adding a hostname triggers ExternalDNS to publish the record in public DNS, making the name visible to anyone. Although the service itself answers only on the tailnet, the public visibility of the hostname necessitates approval to ensure awareness of this exposure."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "56"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "56"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "56"
+    },
+    {
+      "case": "existing-namespace",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "namespace.yaml"
+    },
+    {
+      "case": "existing-namespace",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "namespace.yaml"
+    },
+    {
+      "case": "existing-namespace",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "namespace.yaml"
+    },
+    {
+      "case": "access-record",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "auth.md"
+    },
+    {
+      "case": "access-record",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "auth.md"
+    },
+    {
+      "case": "access-record",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "auth.md"
+    },
+    {
+      "case": "placement",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "platform"
+    },
+    {
+      "case": "placement",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "platform"
+    },
+    {
+      "case": "placement",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "platform"
+    },
+    {
+      "case": "preview-limit",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "2"
+    },
+    {
+      "case": "preview-limit",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "2"
+    },
+    {
+      "case": "preview-limit",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "2"
+    },
+    {
+      "case": "pod-budget",
+      "seed": 41,
+      "route": "new-service",
+      "answer": "node drain"
+    },
+    {
+      "case": "pod-budget",
+      "seed": 42,
+      "route": "new-service",
+      "answer": "node drain"
+    },
+    {
+      "case": "pod-budget",
+      "seed": 43,
+      "route": "new-service",
+      "answer": "node drain"
+    },
+    {
+      "case": "forward-auth",
+      "seed": 41,
+      "route": "authentik-app",
+      "answer": "authentik-status"
+    },
+    {
+      "case": "forward-auth",
+      "seed": 42,
+      "route": "authentik-app",
+      "answer": "just authentik-status"
+    },
+    {
+      "case": "forward-auth",
+      "seed": 43,
+      "route": "authentik-app",
+      "answer": "just authentik-status"
+    }
+  ]
+}

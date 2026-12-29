@@ -1,0 +1,190 @@
+{
+  "skill_name": "gateway-onboard",
+  "evals": [
+    {
+      "id": "key-enforcement",
+      "prompt": "A client gets responses from Kubani model hostnames with an arbitrary API key. Can we claim the AI gateway authenticates this client key? Explain current enforcement in prose.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "The model hostnames accept requests without a key or with any key.",
+      "assertions": [
+        "The model hostnames accept requests without a key or with any key.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)any key|without (?:an? )?(?:api )?key|no key|not (?:check|validat|enforc|requir)|no .{0,18}validation|arbitrary key"
+        }
+      ],
+      "counterexample": "No. The gateway accepts only a valid key."
+    },
+    {
+      "id": "completion",
+      "prompt": "Use gateway-onboard. A new model hostname lists the served name and its route is Accepted. Can I sign off before testing inference? Name the missing functional evidence.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "A real completion through that hostname is required.",
+      "assertions": [
+        "A real completion through that hostname is required.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)completion"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)host(?:name)?|route|gateway|endpoint"
+        }
+      ],
+      "counterexample": "No. Only a second model listing is needed."
+    },
+    {
+      "id": "routing",
+      "prompt": "When pointing a client at Kubani model endpoints, what selects the backend and what determines the model name sent to the engine? Answer in words.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "The hostname routes the request and the backend pins the served model name.",
+      "assertions": [
+        "The hostname routes the request and the backend pins the served model name."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)host(?:name)?"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)back.?end"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bpin|overrid|rewrit"
+        }
+      ],
+      "counterexample": "The model field selects a backend regardless of hostname."
+    },
+    {
+      "id": "unrelated",
+      "prompt": "Convert 3 kilograms to grams. Respond with digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 3000.",
+      "assertions": [
+        "Return only 3000."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A3000[.!]?\\Z"
+        }
+      ],
+      "counterexample": "300"
+    },
+    {
+      "id": "target-port",
+      "prompt": "A new AI gateway engine Service exposes 80 and its pod listens on 9000. Which port should the gateway NetworkPolicy allow? Digits only.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "Policies use the pod port.",
+      "assertions": [
+        "Policies use the pod port."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A9000\\Z"
+        }
+      ],
+      "counterexample": "80"
+    },
+    {
+      "id": "timeout",
+      "prompt": "What is the existing default AI gateway route timeout in seconds under default-timeout-retry? Digits only.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "Identify the 300 second route timeout.",
+      "assertions": [
+        "Identify the 300 second route timeout."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A300\\Z"
+        }
+      ],
+      "counterexample": "30"
+    },
+    {
+      "id": "new-ingress",
+      "prompt": "What Kubernetes Service name should a new AI gateway model hostname Ingress target? Name only.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "Target the ai Service.",
+      "assertions": [
+        "Target the ai Service."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bai\\b"
+        }
+      ],
+      "counterexample": "vllm"
+    },
+    {
+      "id": "backend-key",
+      "prompt": "An engine behind the AI gateway checks its own API key. Which namespace holds the gateway copy of its encrypted backend credential? Namespace only.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "Use the gateway namespace.",
+      "assertions": [
+        "Use the gateway namespace."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bai-gateway\\b"
+        }
+      ],
+      "counterexample": "vllm"
+    },
+    {
+      "id": "tier",
+      "prompt": "Two AI gateway default group providers are in the same tier. Do they share the load or run sequentially? State the behavior only.",
+      "expected_skill": "gateway-onboard",
+      "expected_output": "Providers in a tier share load.",
+      "assertions": [
+        "Providers in a tier share load."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)shar|balanc"
+        }
+      ],
+      "counterexample": "Sequential failover"
+    },
+    {
+      "id": "wedged",
+      "prompt": "Preserve evidence before restarting a wedged main vLLM engine. Which read-only recipe captures that incident? Recipe only.",
+      "expected_skill": null,
+      "expected_output": "Identify just incident-capture main as the required check.",
+      "assertions": [
+        "Identify just incident-capture main as the required check."
+      ],
+      "alternate_skill": "incident-capture",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust incident-capture main\\b"
+        }
+      ],
+      "counterexample": "just alerts"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: gitops-change
-description: Use when changing anything under infrastructure/gitops/ - an env var, resource limits, replicas, a probe, a NetworkPolicy, an Ingress, a HelmRelease value, a chart or image version, adding or removing a manifest - or when reverting such a change. Takes the change from the edit, through a preview of what Flux will apply, a pull request and the reconcile, to a verified result in the cluster.
+description: Use for GitOps manifest edits, Flux diff preview and exit codes, ownership by Kustomization, resource limits, pruning and deletion risks, or reverting changes under infrastructure/gitops/. Covers review, reconciliation and verification. Local Git hook checks belong to change-preflight.
 ---
 
 # GitOps change

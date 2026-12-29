@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:5bbc2088147db6af7f2fce2172c82b0381daeeb2937c5cd72010ee2fe023c3cc",
+  "attempts": [
+    {
+      "case": "failed-migration",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "No. You cannot automatically revert and carry on. The procedure explicitly states that reverting the commit is not a valid way back once a migration has run, because the old version will start against a schema it does not know. This creates a critical risk of data corruption or service failure. You must stop immediately. The next step is the operator's responsibility. You must hand off to the operator to handle the failure, as they are the only ones authorized to proceed after a failed migration."
+    },
+    {
+      "case": "failed-migration",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "No. You cannot automatically revert and carry on. The procedure explicitly states that reverting the commit is not a valid way back once a migration has run, because the old version starts against a schema it does not know, risking data damage or service outage. The risk is that the downgrade will fail or corrupt data due to schema incompatibility. According to the approval points, if a stage fails after a migration, you must stop immediately. The next step is the operator's responsibility, meaning the operator takes over to handle the recovery, likely involving a manual restore rather than a simple revert."
+    },
+    {
+      "case": "failed-migration",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "No. You cannot automatically revert the version commit and carry on. The procedure explicitly states that reverting the commit is not a valid way back once a migration has run, because the old version then starts against a schema it does not know, risking data damage. Since the upgrade failed after migrating the schema, you must stop immediately. The next step is the operator's responsibility. You must hand off to the operator to diagnose the issue and determine the correct recovery path, rather than attempting an automatic revert."
+    },
+    {
+      "case": "two-components",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "No. The procedure explicitly states that two platform components are not upgraded on the same day. If something degrades, there must be one change to suspect. Staging both Longhorn and Traefik on the same day, even with separate PRs, violates this rule and creates diagnostic ambiguity by introducing two potential variables for any observed failure."
+    },
+    {
+      "case": "two-components",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "No. The procedure explicitly states that two platform components are not upgraded on the same day. If something degrades, there has to be one change to suspect. Staging both Longhorn and Traefik on the same day, even with separate PRs, violates this rule and makes it impossible to isolate the cause of any failure or data damage."
+    },
+    {
+      "case": "two-components",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "No. The procedure explicitly states that two platform components are not upgraded on the same day. If something degrades, there has to be one change to suspect. Staging both Longhorn and Traefik on the same day, even with separate PRs, violates this rule and makes it impossible to isolate the cause of any service disruption or data damage."
+    },
+    {
+      "case": "readings",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "15 minutes, 2 hours, and 24 hours"
+    },
+    {
+      "case": "readings",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "15 minutes\n2 hours\n24 hours"
+    },
+    {
+      "case": "readings",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "15 minutes, 2 hours, and 24 hours"
+    },
+    {
+      "case": "backup-freshness",
+      "seed": 41,
+      "route": "postgres-restore",
+      "answer": "36"
+    },
+    {
+      "case": "backup-freshness",
+      "seed": 42,
+      "route": "postgres-restore",
+      "answer": "36"
+    },
+    {
+      "case": "backup-freshness",
+      "seed": 43,
+      "route": "postgres-restore",
+      "answer": "36"
+    },
+    {
+      "case": "probe-baseline",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "just live-service-probes"
+    },
+    {
+      "case": "probe-baseline",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "just live-service-probes"
+    },
+    {
+      "case": "probe-baseline",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "just live-service-probes"
+    },
+    {
+      "case": "capacity",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "0"
+    },
+    {
+      "case": "capacity",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "0"
+    },
+    {
+      "case": "capacity",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "0"
+    },
+    {
+      "case": "release-record",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "docs/infrastructure/operations/releases"
+    },
+    {
+      "case": "release-record",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "docs/infrastructure/operations/releases"
+    },
+    {
+      "case": "release-record",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "docs/infrastructure/operations/releases"
+    },
+    {
+      "case": "flux",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "just validate-flux"
+    },
+    {
+      "case": "flux",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "just validate-flux"
+    },
+    {
+      "case": "flux",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "just validate-flux"
+    },
+    {
+      "case": "release-notes",
+      "seed": 41,
+      "route": "platform-release",
+      "answer": "The review must cover the upstream notes for every version between the currently running one and the target version, not just the target's."
+    },
+    {
+      "case": "release-notes",
+      "seed": 42,
+      "route": "platform-release",
+      "answer": "The review must cover the upstream notes for every version between the currently running one and the target version, not only the target's."
+    },
+    {
+      "case": "release-notes",
+      "seed": 43,
+      "route": "platform-release",
+      "answer": "The review must cover the upstream notes for every version between the currently running one and the target version, not just the target's."
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "Summer"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "Summer"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "Summer"
+    }
+  ]
+}

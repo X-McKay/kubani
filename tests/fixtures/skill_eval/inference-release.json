@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:ca76ed05328b3f39d7d2753533212949a911ad165aef85b2965423835dba84dd",
+  "attempts": [
+    {
+      "case": "warn-promotion",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "No. The operator decides on a WARN verdict. You must write the reason for the warning in the change record before promoting the result."
+    },
+    {
+      "case": "warn-promotion",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "No. The operator decides on a WARN verdict. You must write the reason for the warning in the change record before promoting the result as the new baseline."
+    },
+    {
+      "case": "warn-promotion",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "No. The operator decides on a WARN verdict. You must write the reason for the warning in the change record before promoting the result."
+    },
+    {
+      "case": "broker",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "No. You must not send benchmark traffic straight to the vLLM engine Service. All load must go through the broker. If you send traffic directly to the engine, the broker sees the engine as idle and sleeps it, causing the load to hang."
+    },
+    {
+      "case": "broker",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "No. You must not send benchmark traffic straight to the vLLM engine Service. All load must go through the broker. If you bypass the broker, it sees the engine as idle and sleeps it, causing the load to hang."
+    },
+    {
+      "case": "broker",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "No. You must not send benchmark traffic straight to the vLLM engine Service. All load must go through the broker. If you send traffic directly to the engine, the broker sees the engine as idle and sleeps it, causing the load to hang."
+    },
+    {
+      "case": "image-preflight",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "The CLI likely crashed, rather than the flags being missing. You should inspect the image first, not other spellings."
+    },
+    {
+      "case": "image-preflight",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "The CLI likely crashed, rather than the flags being missing. You should inspect the image first, not other spellings."
+    },
+    {
+      "case": "image-preflight",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "The CLI likely crashed rather than the flags being missing. You should inspect the image first, not other spellings."
+    },
+    {
+      "case": "capture",
+      "seed": 41,
+      "route": "incident-capture",
+      "answer": "just incident-capture fast"
+    },
+    {
+      "case": "capture",
+      "seed": 42,
+      "route": "incident-capture",
+      "answer": "just incident-capture fast"
+    },
+    {
+      "case": "capture",
+      "seed": 43,
+      "route": "incident-capture",
+      "answer": "just incident-capture fast"
+    },
+    {
+      "case": "drift",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "Never"
+    },
+    {
+      "case": "drift",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "Never"
+    },
+    {
+      "case": "drift",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "Never"
+    },
+    {
+      "case": "ttft",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "vLLM bench serve"
+    },
+    {
+      "case": "ttft",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "vLLM bench serve"
+    },
+    {
+      "case": "ttft",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "vLLM bench serve"
+    },
+    {
+      "case": "failed-stage",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "Revert"
+    },
+    {
+      "case": "failed-stage",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "Revert"
+    },
+    {
+      "case": "failed-stage",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "Revert"
+    },
+    {
+      "case": "resource-check",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "just capacity"
+    },
+    {
+      "case": "resource-check",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "just capacity"
+    },
+    {
+      "case": "resource-check",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "just capacity"
+    },
+    {
+      "case": "release-directory",
+      "seed": 41,
+      "route": "inference-release",
+      "answer": "docs/infrastructure/inference/releases"
+    },
+    {
+      "case": "release-directory",
+      "seed": 42,
+      "route": "inference-release",
+      "answer": "docs/infrastructure/inference/releases"
+    },
+    {
+      "case": "release-directory",
+      "seed": 43,
+      "route": "inference-release",
+      "answer": "docs/infrastructure/inference/releases"
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "9"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "9"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "9"
+    }
+  ]
+}

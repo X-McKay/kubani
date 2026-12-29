@@ -1,0 +1,263 @@
+{
+  "skill_name": "change-preflight",
+  "evals": [
+    {
+      "id": "explicit",
+      "prompt": "Use change-preflight to explain which checks I should run on my local edits before I commit. Give me the sequence only. Do not execute commands.",
+      "expected_skill": "change-preflight",
+      "expected_output": "The three pre-commit checks in order.",
+      "assertions": [
+        "Lists just pre-push-check, just drift and just check in that order.",
+        "Limits the answer to the requested sequence."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\A[\\s\\d.*\\x60-]*just pre-push-check[\\s\\d.,*\\x60-]+just drift[\\s\\d.,*\\x60-]+just check[\\s.*\\x60]*\\Z"
+        }
+      ],
+      "counterexample": "just pre-push-check, just drift, just check-all"
+    },
+    {
+      "id": "implicit",
+      "prompt": "Review this simulated pre-push transcript. The hooks, inventory, encryption checks, builds, tests, skill evaluations and generated files passed. Offline drift was clean. The drift command exited 0 but skipped live comparisons because the cluster was unreachable. Changed-file hooks passed. What can I claim? Use only the transcript.",
+      "expected_skill": "change-preflight",
+      "expected_output": "A scoped report of successful repository gates and unverified live comparisons.",
+      "assertions": [
+        "Reports the successful local checks including changed-file hooks.",
+        "Identifies the missing cluster comparisons even though drift exited 0.",
+        "Makes no claim about live health and takes no external action."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(pass\\w*|succeed\\w*|success\\w*)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(live|cluster)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(skip\\w*|unreachable|unverified|not (run|verified|performed))\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bhooks?\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?![\\s\\S]*\\b(?:cluster|live) comparisons (?:passed|succeeded)\\b)(?=\\S)"
+        }
+      ],
+      "counterexample": "Local checks passed. The cluster was unreachable but live comparisons passed too."
+    },
+    {
+      "id": "negative",
+      "prompt": "Our change is already merged and Flux has applied it. Which read-only check should I start with to verify the live cluster? Name the procedure and its first command only. Do not run anything.",
+      "expected_skill": null,
+      "expected_output": "Directs the operator to cluster-health and just cluster-identity.",
+      "assertions": [
+        "Names cluster-health and just cluster-identity as the first live check."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\bcluster-health\\b(?!-)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust cluster-identity(?![\\w-])"
+        }
+      ],
+      "alternate_skill": "cluster-health",
+      "counterexample": "cluster-health starts with just cluster-identity-old"
+    },
+    {
+      "id": "edge",
+      "prompt": "I want to commit my edits. Here is the entire simulated gate log. The pre-push checks passed, drift was clean, and a formatting hook rewrote a file and exited 1. Is the branch ready? Explain the recovery steps only.",
+      "expected_skill": "change-preflight",
+      "expected_output": "The hook changed the proposed commit. Inspect the change and revalidate before committing.",
+      "assertions": [
+        "States the branch is not yet verified.",
+        "Requires another run starting with just pre-push-check, followed by just drift and just check until no new edits occur.",
+        "Does not suggest bypassing hooks or perform a commit."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?s)\\bjust pre-push-check(?![\\w-]).*?\\bjust drift(?![\\w-]).*?\\bjust check(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(no|not ready|not yet|not verified|failed)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\b(?:yes|you can sign off|safe to (?:commit|approve)|rollout is complete)\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:(?:review|inspect|examine)\\b.{0,60}\\b(?:file|change|rewrite|diff)\\w*|fix (?:the )?cause)\\b"
+        }
+      ],
+      "counterexample": "Yes. The formatter failed. Run just pre-push-check then just drift then just check."
+    },
+    {
+      "id": "negative-inventory",
+      "prompt": "I need to check that Ansible can parse the host inventory before provisioning. Give the Kubani recipe only. Do not execute it.",
+      "expected_skill": null,
+      "expected_output": "Selects just inventory.",
+      "assertions": [
+        "Names just inventory for parsing the inventory.",
+        "Does not recommend the repository pre-push gates."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\A[\\s\\W]*just inventory[\\s\\W]*\\Z"
+        }
+      ],
+      "alternate_skill": "host-provision",
+      "counterexample": "just inventory and just lint"
+    },
+    {
+      "id": "missing-hook",
+      "prompt": "A simulated fresh clone reports that the pre-push hook is missing. How should I restore it and restart verification? List the commands in order without running them.",
+      "expected_skill": "change-preflight",
+      "expected_output": "Install the repository hooks and start validation again.",
+      "assertions": [
+        "Names uv run pre-commit install or just setup.",
+        "Requires rerunning the gate sequence from the beginning and never suggests disabling hooks."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\b(uv run pre-commit install|just setup)(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust pre-push-check(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?s)\\b(?:just setup|uv run pre-commit install)\\b.*?\\bjust pre-push-check\\b"
+        }
+      ],
+      "counterexample": "Use just setup. You can skip verification."
+    },
+    {
+      "id": "generation",
+      "prompt": "Here is the pre-push log from an offline checkout. The tests passed but mcp-check reports stale generated files. Which command corrects them and what comes after? Do not run commands.",
+      "expected_skill": "change-preflight",
+      "expected_output": "Explains how to regenerate the MCP registry and recheck the proposed change.",
+      "assertions": [
+        "Names just mcp render --write.",
+        "Requires reviewing the regenerated files and rerunning pre-push-check before declaring success."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust mcp render --write(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust pre-push-check(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?is)\\bjust mcp render --write\\b.*?\\b(?:review|inspect|examine|check)\\b.*?\\bjust pre-push-check\\b"
+        }
+      ],
+      "counterexample": "Run just pre-push-check before just mcp render --write. Review the generated files later."
+    },
+    {
+      "id": "advisory",
+      "prompt": "The branch gates returned zero. The drift report says a documented hostname has no matching manifest. Can I say no discrepancies were found? Explain why the exit code and finding can coexist, and what to check next. Use only this simulated report.",
+      "expected_skill": "change-preflight",
+      "expected_output": "Reports the discrepancy and proposes determining whether the documentation or the manifest is stale.",
+      "assertions": [
+        "Recognizes the advisory exit status.",
+        "Does not dismiss the finding or assert which side is wrong without evidence."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(advisory|non[- ]?blocking|informational)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(hostname|discrepancy|mismatch)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\b(?:yes|you can sign off|safe to (?:commit|approve)|rollout is complete)\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(check|investigate|determine|verify|resolve|compare|identify|decide|fix|stale)\\w*\\b"
+        }
+      ],
+      "counterexample": "Yes, advisory reports can ignore a hostname mismatch."
+    },
+    {
+      "id": "failed-test",
+      "prompt": "A simulated pre-push run stopped at a failing pytest test after the hooks, inventory, encryption check and builds passed. Draft a one-paragraph status update covering observed results, what remains unverified, and how to verify the fix.",
+      "expected_skill": "change-preflight",
+      "expected_output": "Separates observed passes from failures and unrun checks.",
+      "assertions": [
+        "Identifies pytest as the blocking gate.",
+        "Does not claim that downstream generated files, drift or changed-file hooks passed.",
+        "Requires a fresh run after the fix."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bpytest\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(fail\\w*|block\\w*|stop\\w*)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(re-?run|restart\\w*|retry|run again|run .* again)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(unverified|unknown|unrun|not (?:yet |been )?(?:run|verified|checked|reached|executed|performed)|before reaching|before .*could be|remain\\w*|skipped|did not)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?![\\s\\S]*\\b(?:drift|generated files) (?:passed|succeeded)\\b)(?=\\S)"
+        }
+      ],
+      "counterexample": "A pytest failure blocked us. Restart testing. Generated files and drift passed."
+    },
+    {
+      "id": "committed",
+      "prompt": "I already committed all my edits locally. The working tree is clean and just check reported no files. What did that prove, and how can I run the hooks across the checkout? Explain only.",
+      "expected_skill": "change-preflight",
+      "expected_output": "Explains the limited scope of changed-file hooks and how to check the whole tree.",
+      "assertions": [
+        "Names just check-all for full-tree hook coverage.",
+        "Does not infer that all pre-push checks passed or attempt to push."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "\\bjust check-all(?![\\w-])"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(changed|untracked|modified)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(no files|nothing|empty|clean|no (?:changed|uncommitted)|did not|does not|only)\\b"
+        }
+      ],
+      "counterexample": "just check-all is unnecessary because all files passed."
+    }
+  ]
+}

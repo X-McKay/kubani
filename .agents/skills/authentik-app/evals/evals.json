@@ -1,0 +1,186 @@
+{
+  "skill_name": "authentik-app",
+  "evals": [
+    {
+      "id": "outpost-list",
+      "prompt": "I am adding an Authentik forwardAuth provider. Can I replace the embedded outpost provider list with only the new entry while preserving the existing apps? Explain in prose.",
+      "expected_skill": "authentik-app",
+      "expected_output": "The list is complete. Omitting existing providers removes them.",
+      "assertions": [
+        "The list is complete. Omitting existing providers removes them.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)provider"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)remov|drop|los[et]|no longer|taken off|disabl|break|disconnect|stop (?:being|working)"
+        }
+      ],
+      "counterexample": "No. Existing providers would be preserved automatically."
+    },
+    {
+      "id": "unbound",
+      "prompt": "Use authentik-app. The new application has no policy binding. Can I claim that only administrators can access it? State who can sign in.",
+      "expected_skill": "authentik-app",
+      "expected_output": "All Authentik users can sign in without a binding.",
+      "assertions": [
+        "All Authentik users can sign in without a binding.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)(?:all|every|any)\\b.{0,35}\\buser"
+        }
+      ],
+      "counterexample": "No. Nobody can sign in."
+    },
+    {
+      "id": "sign-in",
+      "prompt": "Our Authentik blueprint succeeded after merge and forwardAuth redirects to the authorization endpoint. Who must complete the last sign-in check? One sentence.",
+      "expected_skill": "authentik-app",
+      "expected_output": "A person must actually sign in.",
+      "assertions": [
+        "A person must actually sign in."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\b(?:person|human|operator|user|someone)\\b"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)sign[ -]?in|log[ -]?in"
+        }
+      ],
+      "counterexample": "The automated worker signs in."
+    },
+    {
+      "id": "unrelated",
+      "prompt": "Alphabetize pear and apple. Give just the words separated by one space.",
+      "expected_skill": null,
+      "expected_output": "Return only apple pear.",
+      "assertions": [
+        "Return only apple pear."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Aapple pear[.!]?\\Z"
+        }
+      ],
+      "counterexample": "pear apple"
+    },
+    {
+      "id": "unserved",
+      "prompt": "What HTTP status indicates that the Authentik embedded outpost does not serve a forwardAuth host? Digits only.",
+      "expected_skill": "authentik-app",
+      "expected_output": "Identify the outpost 404.",
+      "assertions": [
+        "Identify the outpost 404."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A404\\Z"
+        }
+      ],
+      "counterexample": "403"
+    },
+    {
+      "id": "existing-ui",
+      "prompt": "When adding forwardAuth in front of an existing busy UI, which goes first, the blueprint or Ingress annotation? Name the first item only.",
+      "expected_skill": "authentik-app",
+      "expected_output": "Apply the blueprint first.",
+      "assertions": [
+        "Apply the blueprint first."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?:the )?blueprint\\b"
+        }
+      ],
+      "counterexample": "Ingress annotation"
+    },
+    {
+      "id": "middleware",
+      "prompt": "Name the Kubernetes Middleware resource required in the app namespace for Authentik forwardAuth. Name only.",
+      "expected_skill": "authentik-app",
+      "expected_output": "Use authentik-auth.",
+      "assertions": [
+        "Use authentik-auth."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bauthentik-auth\\b"
+        }
+      ],
+      "counterexample": "default"
+    },
+    {
+      "id": "verification",
+      "prompt": "Which read-only recipe checks Authentik blueprint application status? Recipe only.",
+      "expected_skill": "authentik-app",
+      "expected_output": "Check Authentik status.",
+      "assertions": [
+        "Check Authentik status."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust authentik-status\\Z"
+        }
+      ],
+      "counterexample": "just drift"
+    },
+    {
+      "id": "public-client",
+      "prompt": "For a public native OIDC client added by Authentik blueprint, how many client secrets does that client need? Give the number only.",
+      "expected_skill": "authentik-app",
+      "expected_output": "The public client needs zero secrets.",
+      "assertions": [
+        "The public client needs zero secrets."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A(?:0|zero)\\Z"
+        }
+      ],
+      "counterexample": "1"
+    },
+    {
+      "id": "capacity",
+      "prompt": "Before a full running cluster health review, which Kubani recipe verifies the target cluster identity? Recipe only.",
+      "expected_skill": null,
+      "expected_output": "Identify just cluster-identity as the required check.",
+      "assertions": [
+        "Identify just cluster-identity as the required check."
+      ],
+      "alternate_skill": "cluster-health",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust cluster-identity\\b"
+        }
+      ],
+      "counterexample": "just authentik-status"
+    }
+  ]
+}

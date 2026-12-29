@@ -1,11 +1,12 @@
 ---
 name: cluster-health
-description: Use to check the state of the running cluster - when asked for cluster status or health, whether a merged change has landed, whether something is down, or to validate the cluster after a change, a reconcile or a host restart. Read-only checks of nodes, Flux, services, DNS, TLS, pods, events, capacity, alerts and the tailnet, ending in a report of what is wrong.
+description: Read this skill before judging Kubani cluster health or verifying a deployment after merge. Consult it even when interpreting a report without running checks. It explains how to assess rollout evidence, capacity, alerts, target identity, Tailscale reachability and node-local network validation.
 ---
 
 # Cluster health
 
-Check the running cluster and report what is wrong. Every step reads; none
+Verify deployments against the merge commit on `main`, including squash
+merges. Check the running cluster and report what is wrong. Every step reads; none
 changes anything. Fixing what it finds belongs to another skill or runbook.
 
 ## When to use
@@ -16,6 +17,13 @@ changes anything. Fixing what it finds belongs to another skill or runbook.
 - After a reconcile, a host restart or a network event.
 - Before a risky change, to know what was already broken.
 
+For a supplied snapshot, use only that evidence. A wrong target makes
+current health unknown. Correct the target and repeat identity verification
+before further inspection. Missing alert data leaves alert state unknown.
+Stale capacity samples prevent sign-off until fresh readings are available.
+A failed HelmRelease blocks completion even with Ready Flux roots. Inspect
+the failed release before considering any change.
+
 To check a change before it is pushed, use `change-preflight`. That checks
 the repository; this checks the cluster.
 
@@ -25,7 +33,10 @@ the repository; this checks the cluster.
 - When checking a change, its commit on `main`. Pull requests are squashed,
   so that is the merge commit and not the branch's.
 - Steps 1 to 7 run from any machine with the kubeconfig. Step 8 needs a
-  machine on the tailnet.
+  machine on the tailnet. A laptop connected to the tailnet can run
+  all eight steps, including `tailscale status`. Only `just validate-network`
+  and the complete `just audit` require a cluster node. Record those two
+  as skipped when working remotely.
 
 ## Steps
 
@@ -42,12 +53,9 @@ the repository; this checks the cluster.
 4. Review the pod checks in step 2. Separate historical records from active
    failures. Investigate a missing backend even if the public route answers.
 
-5. Warnings, newest last. Read the age column; old events stay listed:
-
-   ```bash
-   KUBECONFIG=/home/al/.kube/config kubectl get events -A --field-selector type!=Normal --sort-by=.lastTimestamp | tail -20
-   ```
-
+5. Review recent warnings, newest last. Use the event query in
+   [references/checks.md](references/checks.md) for live inspection.
+   Check the age of each event before treating it as a current failure.
 6. `just capacity`. Node memory against the ceilings in
    `docs/infrastructure/cluster/capacity.md`. Use `just capacity --json` to
    retain timestamps. Exit 1 means a breach and 2 means incomplete evidence.
@@ -100,9 +108,10 @@ from this skill, even to clear something that looks stale.
   live Ready replacements. A failed Job or unowned pod still needs attention.
 - A service can be available during a partial rollout. Wait for all desired
   replicas and a successful rollout before reporting a change complete.
-- `just alerts` reads Alertmanager through the Grafana pod. When Grafana is
-  down it fails to connect. Report that as a monitoring failure; it does not
-  mean there are no alerts.
+- `just alerts` reads Alertmanager through the Grafana pod. A connection
+  failure leaves alerts and silences unknown. Report the failed monitoring
+  path. Verify Grafana and Alertmanager independently before attributing an
+  outage to either component.
 - `just validate-network` reads the routes and firewall of the host it runs
   on. It must run on a cluster node and says nothing about the other nodes.
   `just audit` includes it.

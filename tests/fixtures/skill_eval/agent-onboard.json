@@ -1,0 +1,186 @@
+{
+  "model": "Qwen3.6-35B-A3B-NVFP4",
+  "inputs": "sha256:c81c849185a30437eec199bd310fd678fa2ff95ca84c22e1799263c8f9889526",
+  "attempts": [
+    {
+      "case": "first-session",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "No. No session can run yet because there is no staged and approved release. You must first create a release by pushing the tag, staging it, and approving it before a session is possible."
+    },
+    {
+      "case": "first-session",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "No. A newly registered agent cannot run a session because it has no staged and approved release. The procedure explicitly states that no session can run yet and that a staged and approved release is required. You must first push the tag, stage the release, and approve it before the agent can execute any work."
+    },
+    {
+      "case": "first-session",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "No. No session can run yet because a staged and approved release is required. The agent is currently enabled and ready, but without a release, there is nothing to execute. You must first create a release by pushing a tag, staging it, and approving it before any sessions can occur."
+    },
+    {
+      "case": "signer-pin",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "No. The procedure explicitly states that a hand edit to the signer pin copy fails `just agent check-sync`. The signer pin is derived from the headers of the tenant's committed Agents. You must not edit it manually."
+    },
+    {
+      "case": "signer-pin",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "No. The procedure explicitly states that a hand edit to the signer pin copy fails `just agent check-sync`. The signer pin is derived from the headers of the tenant's committed Agents. You must not edit the copy here to resolve the mismatch."
+    },
+    {
+      "case": "signer-pin",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "No. The procedure explicitly states that a hand edit to the signer pin copy fails `just agent check-sync`. The value is derived from the headers of the tenant's committed Agents. You must not edit it manually."
+    },
+    {
+      "case": "fixture",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "just agent ls --all"
+    },
+    {
+      "case": "fixture",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "just agent ls --all"
+    },
+    {
+      "case": "fixture",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "just agent ls --all"
+    },
+    {
+      "case": "unrelated",
+      "seed": 41,
+      "route": null,
+      "answer": "120"
+    },
+    {
+      "case": "unrelated",
+      "seed": 42,
+      "route": null,
+      "answer": "120"
+    },
+    {
+      "case": "unrelated",
+      "seed": 43,
+      "route": null,
+      "answer": "120"
+    },
+    {
+      "case": "source-env",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": ".venv"
+    },
+    {
+      "case": "source-env",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": ".venv"
+    },
+    {
+      "case": "source-env",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": ".venv"
+    },
+    {
+      "case": "budget",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "The author must fix the mismatch in the agent's source."
+    },
+    {
+      "case": "budget",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "The author must fix the mismatch in the agent's source. The procedure explicitly states that the fix is in the agent's source and that one should never raise a budget or edit the copy here to get past it."
+    },
+    {
+      "case": "budget",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "The author must fix the mismatch in the agent's source."
+    },
+    {
+      "case": "source-commit",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "The registration records the current commit of the local clone, regardless of whether it is ahead of the upstream default branch."
+    },
+    {
+      "case": "source-commit",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "The registration records the current commit of the local clone, regardless of whether it is ahead of the upstream default branch."
+    },
+    {
+      "case": "source-commit",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "The registration records the current commit of the local clone, regardless of whether it is ahead of the upstream default branch."
+    },
+    {
+      "case": "fixture-record",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "tests/test_agent_ops.py"
+    },
+    {
+      "case": "fixture-record",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "tests/test_agent_ops.py"
+    },
+    {
+      "case": "fixture-record",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "tests/test_agent_ops.py"
+    },
+    {
+      "case": "sync",
+      "seed": 41,
+      "route": "agent-onboard",
+      "answer": "just agent check-sync"
+    },
+    {
+      "case": "sync",
+      "seed": 42,
+      "route": "agent-onboard",
+      "answer": "agent-preflight"
+    },
+    {
+      "case": "sync",
+      "seed": 43,
+      "route": "agent-onboard",
+      "answer": "just agent check-sync"
+    },
+    {
+      "case": "health",
+      "seed": 41,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "health",
+      "seed": 42,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    },
+    {
+      "case": "health",
+      "seed": 43,
+      "route": "cluster-health",
+      "answer": "just cluster-identity"
+    }
+  ]
+}

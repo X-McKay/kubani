@@ -74,7 +74,8 @@ Something else applies when:
 
 - The restart. It takes the engine down for about five minutes on the main
   model.
-- A second restart in the same incident.
+- Each additional restart in the same incident needs fresh approval
+  from the operator. The previous approval covered one restart.
 - Opening and merging the pull request that publishes the troubleshooting
   page.
 

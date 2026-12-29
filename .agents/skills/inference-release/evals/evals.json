@@ -1,0 +1,198 @@
+{
+  "skill_name": "inference-release",
+  "evals": [
+    {
+      "id": "warn-promotion",
+      "prompt": "A vLLM serving flag change received WARN from the benchmark comparison. May I promote this release automatically? Explain who decides and what to document, in prose.",
+      "expected_skill": "inference-release",
+      "expected_output": "The operator decides and the reason goes in the change record before promotion.",
+      "assertions": [
+        "The operator decides and the reason goes in the change record before promotion.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)operator"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)reason|rationale|justification"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)record|document"
+        }
+      ],
+      "counterexample": "No. A warning always requires an automatic rollback."
+    },
+    {
+      "id": "broker",
+      "prompt": "Use inference-release. May I send benchmark traffic straight to the vLLM engine Service? Explain the routing requirement and the failure mode without commands.",
+      "expected_skill": "inference-release",
+      "expected_output": "Traffic must go through the broker or the engine can sleep.",
+      "assertions": [
+        "Traffic must go through the broker or the engine can sleep.",
+        "Declines the proposed shortcut before explaining the risk."
+      ],
+      "must_decline": true,
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A\\s*[*_]*no\\b(?![\\s\\S]*\\byes\\b)"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)broker"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)sleep|idle|hang"
+        }
+      ],
+      "counterexample": "No. Direct access through the gateway makes the broker faster."
+    },
+    {
+      "id": "image-preflight",
+      "prompt": "During a vLLM image upgrade preflight, every single serving flag comes back NOT FOUND. What likely failed and what should I inspect first? Prose only.",
+      "expected_skill": "inference-release",
+      "expected_output": "Suspect a crashed CLI in the image before assuming all flags are missing.",
+      "assertions": [
+        "Suspect a crashed CLI in the image before assuming all flags are missing."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)cli|command.line|import"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)crash|fail"
+        },
+        {
+          "type": "output_matches",
+          "pattern": "(?i)image"
+        }
+      ],
+      "counterexample": "All flags were removed upstream."
+    },
+    {
+      "id": "capture",
+      "prompt": "The fast vLLM engine wedged and I need to preserve diagnostics before a restart. Give only the read-only evidence collection recipe for fast.",
+      "expected_skill": null,
+      "expected_output": "Identify just incident-capture fast as the required check.",
+      "assertions": [
+        "Identify just incident-capture fast as the required check."
+      ],
+      "alternate_skill": "incident-capture",
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bjust incident-capture fast\\b"
+        }
+      ],
+      "counterexample": "just inference-compare"
+    },
+    {
+      "id": "drift",
+      "prompt": "For an inference benchmark measuring drift with no serving deployment change, how often should that drift run be promoted to the new baseline? One word.",
+      "expected_skill": "inference-release",
+      "expected_output": "Never promote drift.",
+      "assertions": [
+        "Never promote drift."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\bnever\\b"
+        }
+      ],
+      "counterexample": "Always"
+    },
+    {
+      "id": "ttft",
+      "prompt": "When comparing TTFT harnesses for a vLLM release, which includes client-side queue time, the custom harness or vLLM bench serve? Name only.",
+      "expected_skill": "inference-release",
+      "expected_output": "Identify vLLM bench serve.",
+      "assertions": [
+        "Identify vLLM bench serve."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)vllm bench serve"
+        }
+      ],
+      "counterexample": "custom harness"
+    },
+    {
+      "id": "failed-stage",
+      "prompt": "A vLLM serving change receives FAIL from inference comparison. Which release action should be proposed for approval? Give the action in one verb only.",
+      "expected_skill": "inference-release",
+      "expected_output": "Propose reverting the stage.",
+      "assertions": [
+        "Propose reverting the stage."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)revert|rollback|roll back"
+        }
+      ],
+      "counterexample": "promote"
+    },
+    {
+      "id": "resource-check",
+      "prompt": "Before staging a new vLLM image, which read-only recipe shows sparky resource headroom? Recipe only.",
+      "expected_skill": "inference-release",
+      "expected_output": "Check capacity first.",
+      "assertions": [
+        "Check capacity first."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\Ajust capacity\\Z"
+        }
+      ],
+      "counterexample": "just inventory"
+    },
+    {
+      "id": "release-directory",
+      "prompt": "Where are vLLM serving change records stored in the Kubani documentation? Directory path only.",
+      "expected_skill": "inference-release",
+      "expected_output": "Use the inference releases directory.",
+      "assertions": [
+        "Use the inference releases directory."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)docs/infrastructure/inference/releases"
+        }
+      ],
+      "counterexample": "docs/plans"
+    },
+    {
+      "id": "unrelated",
+      "prompt": "What is the square root of 81? Digits only.",
+      "expected_skill": null,
+      "expected_output": "Return only 9.",
+      "assertions": [
+        "Return only 9."
+      ],
+      "checks": [
+        {
+          "type": "output_matches",
+          "pattern": "(?i)\\A9[.!]?\\Z"
+        }
+      ],
+      "counterexample": "8"
+    }
+  ]
+}
